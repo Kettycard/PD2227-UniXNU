@@ -1,0 +1,133 @@
+name: Build PD2227 UniXNU (macOS 26 Runner)
+
+on:
+  workflow_dispatch:
+    inputs:
+      os_profile:
+        description: "目标 OS Profile"
+        type: choice
+        options: ["ipados-27.0.1-24A446", "macos-27.3-26C5035r"]
+        default: "ipados-27.0.1-24A446"
+      skip_prelink:
+        description: "跳过 XnuPrelink（仅验证开源 XNU 内核编译）"
+        type: boolean
+        default: false
+      build_firmware:
+        description: "同时在云端编译 PD2227 UEFI 固件（SILICIUM_UEFI.fd）"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pd2227-build-${{ github.ref }}-${{ inputs.os_profile }}
+  cancel-in-progress: true
+
+env:
+  HOMEBREW_NO_AUTO_UPDATE: 1
+  HOMEBREW_NO_INSTALL_CLEANUP: 1
+  HOMEBREW_NO_ENV_HINTS: 1
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build-pd2227:
+    runs-on: macos-26
+    timeout-minutes: 240
+    steps:
+      - name: Check out PD2227-UniXNU repo
+        uses: actions/checkout@v4
+        with:
+          path: pd2227-repo
+
+      - name: Check out UniXNU core
+        uses: actions/checkout@v4
+        with:
+          repository: UniXNU/UniXNU
+          ref: main
+          path: UniXNU
+          submodules: recursive
+
+      - name: Check out uefi-sheng (Mu-Silicium SM8550)
+        if: inputs.build_firmware
+        uses: actions/checkout@v4
+        with:
+          repository: UniXNU/uefi-sheng
+          ref: main
+          path: uefi-sheng
+          submodules: false
+
+      - name: Inject PD2227 UEFI platform package
+        if: inputs.build_firmware
+        run: |
+          mkdir -p uefi-sheng/Platforms/Vivo uefi-sheng/Resources/Configs
+          cp -R pd2227-repo/uefi/Platforms/Vivo/pd2227Pkg uefi-sheng/Platforms/Vivo/pd2227Pkg
+          cp pd2227-repo/uefi/Resources/Configs/pd2227.toml uefi-sheng/Resources/Configs/pd2227.toml
+          git -C uefi-sheng submodule update --init --depth 1 -- Common/Mu Common/Mu_OEM_Sample Silicium-ACPI Silicon/Silicium/OpensslPkg/Library/OpensslLib/openssl
+
+      - name: Install Homebrew host tools
+        run: |
+          brew install llvm lld mtools dtc cmake ninja pkgconf bison zstd openssl@3
+          if ! command -v unifdef >/dev/null; then
+            brew install unifdef
+            echo "$(brew --prefix unifdef)/bin" >> "$GITHUB_PATH"
+          fi
+          echo "Xcode:"
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Configure and fetch UniXNU dependencies
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        working-directory: UniXNU
+        run: |
+          ./unixnu defconfig pd2227_ipados27_defconfig -D "$GITHUB_WORKSPACE/pd2227-repo/board"
+          ./unixnu fetch
+          ./unixnu status --json
+          ./unixnu ipsw fetch
+
+      - name: Build PD2227 XNU kernel (arm64e)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SKIP_PRELINK: ${{ inputs.skip_prelink }}
+        working-directory: UniXNU
+        run: |
+          KC=$(find out/ipsw -iname '*kernelcache*' -type f | head -n 1)
+          echo "KernelCache: ${KC:-none}"
+          args=(-j "$(sysctl -n hw.ncpu)")
+          if [ "$SKIP_PRELINK" = "true" ]; then
+            args+=(--skip-prelink)
+          elif [ -n "$KC" ]; then
+            args+=(--kernelcache "$KC")
+          fi
+          ./unixnu build kernel "${args[@]}"
+
+      - name: Build UniXNU UEFI package and PD2227 firmware
+        if: inputs.build_firmware
+        working-directory: UniXNU
+        run: |
+          LLVM_BIN="$(brew --prefix llvm)/bin"
+          ./unixnu build package --uefi "$GITHUB_WORKSPACE/uefi-sheng" --clang-bin "$LLVM_BIN"
+          ./unixnu build firmware --uefi "$GITHUB_WORKSPACE/uefi-sheng" --clang-bin "$LLVM_BIN" --skip-preflight
+
+      - name: Stage build artifacts
+        if: always()
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/dist/logs"
+          find "$GITHUB_WORKSPACE/UniXNU/out/pd2227" -name 'kernel.macho' -exec cp {} "$GITHUB_WORKSPACE/dist/" \; || true
+          find "$GITHUB_WORKSPACE/UniXNU/out/pd2227" -name '*.log' -exec cp {} "$GITHUB_WORKSPACE/dist/logs/" \; || true
+          if [ -f "$GITHUB_WORKSPACE/uefi-sheng/Build/pd2227Pkg/DEBUG_CLANGPDB/FV/SILICIUM_UEFI.fd" ]; then
+            cp "$GITHUB_WORKSPACE/uefi-sheng/Build/pd2227Pkg/DEBUG_CLANGPDB/FV/SILICIUM_UEFI.fd" "$GITHUB_WORKSPACE/dist/"
+          fi
+          (cd "$GITHUB_WORKSPACE/dist" && shasum -a 256 * 2>/dev/null || true)
+
+      - name: Upload PD2227 M2 artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pd2227-unixnu-${{ inputs.os_profile }}
+          path: dist/
+          retention-days: 14

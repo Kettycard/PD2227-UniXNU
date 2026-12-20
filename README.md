@@ -60,6 +60,9 @@
     - 初版 `1440×3200` 刷入 `boot_a` 成功点亮 UEFI 但画面拉扯花屏（确认 vivo ABL 连续帧缓冲实际输出为 `1080×2400`）；
     - 修正版 `PD2227-UniXNU-M1-UEFI-1080p-boot-avb.img`（96 MiB，带 `SHA256_RSA2048` AVB hash footer，SHA-256 `d5b86c3ad0ae38fa4b3a5961aac72b3166d21898b279b183a474b6a8e8759bde`）刷入 `boot_a` 后**实机一次清晰点亮 UniXNU UEFI 菜单，音量上/下键与电源键响应全部正常**。
     - 另实证：vivo PD2227 零售版 ABL 屏蔽了 `fastboot boot`（`unknown command`），后续 M2/M3 测试需采用带 96 MiB AVB footer 的 `boot_a` 刷入方式，测试后刷回原 `boot_a` 备份即可无损恢复 Evolution X 17。
-- **M2（待启动）**：运行 `scripts/linux/setup-toolchain.py` 安装 Linux XNU 交叉编译工具链，编译 `kernel.macho` + ADT，拉取 `ipados-27.0.1-24A446` IPSW 并通过 GitHub Actions macOS Runner 构建测试 payload/rootfs，验证从 UEFI 跳入 XNU 内核。
+- **M2（云端 `macos-26` 构建流水线已就绪，待推送 GitHub 触发）**：
+  - WSL 本地已建成 `/opt/unixnu-linux` 交叉编译链（Clang 24 + `ld64` + `mig` + `iig` + `lzfse`）并完成 `ipados-27.0.1-24A446` IPSW 关键输入提取（`kernelcache.decompressed` 76.3 MiB、`DeviceTree`、`StaticTrustCache`、`SystemTrustCache`）。
+  - 实测发现：`UniXNU` 的 Linux 工具链针对 plain `arm64`（iPadOS 17），开源 Clang 24 尚不支持 `arm64e` iPadOS 27（`xnu-12377`）头文件中 Apple Clang 专属 4 参数 `__ptrauth(..., "authenticates-null-values")` 语法；上游 `UniXNU` 官方同样在 **GitHub Actions `macos-26`（Xcode 26 + Apple Clang）** 上构建 `ipados-27.0.1-24A446` 内核与 APFS 镜像。
+  - 已在本仓库新增 `.github/workflows/build-pd2227-macos.yml`，推送本仓库到 GitHub 后在 Actions 页面点击 `Run workflow` 即可零配置云端编译出 PD2227 的 `kernel.macho`（完整 `XnuPrelink`）与 `SILICIUM_UEFI.fd`，下载后回到本机即可组装 96 MiB AVB 测试 `boot_a` 镜像。
 - **M3（板级外设适配）**：基于 `QcomGeniSpi` 适配 PD2227 Synaptics TCM SPI 触控，验证 Adreno 740 `NativeMetal`、UFS、USB、WCN7850 Wi-Fi/BT；跑通后新建并切换为 iPhone `ios-27.0.1-24A446` Profile。
 - **M4（双系统收尾）**：先实机验收 Moecho R2 Recovery 解密 `/data` 与全量备份，再通过 `UniXNU/scripts/dual_sys/partition.py` 无损切出 `unixnu` 分区，并验证安全双系统切换方案（`fastboot` 或 Skyward 切 `boot` 策略）。
