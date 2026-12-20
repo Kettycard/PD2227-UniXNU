@@ -89,15 +89,8 @@ ramdisk_max_bytes = 96468992
   "ArmCpu",
   "XnuPrelink",
   "DarwinBoot",
-  "RamBlock",
   "GopFramebuffer",
   "AppleKeyStoreState",
-  "Adreno740",
-  "NativeMetal",
-  "QcaBluetooth",
-  "Ath12kWifi",
-  "QcomDwc3",
-  "QcomGeniSpi",
 ]
 
 ["adt"."product"."string"]
