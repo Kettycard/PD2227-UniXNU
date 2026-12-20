@@ -19,9 +19,8 @@
   "component:ArmDTPlatform",
   "component:ArmCpu",
   "build-libpthread-kernel.py",
-  "component:RamBlock",
-  "component:Adreno740",
   "component:AppleKeyStoreState",
+  "build-fileset-release-reference.py --tree . --lto",
 ]
 "config_fragments" = ["arch:configs/common.config", "os:configs/ipados.config"]
 "patch_series" = ["arch:patches/xnu/series", "soc:patches/xnu-12377/series", "os:patches/xnu/series"]
