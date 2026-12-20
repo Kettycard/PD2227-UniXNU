@@ -1,2 +1,3 @@
 pd2227-platform-sleep.patch
 pd2227-psci-idle.patch
+pd2227-kernel-stack-shift.patch
