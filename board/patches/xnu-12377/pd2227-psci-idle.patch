@@ -9,7 +9,7 @@ diff --git a/osfmk/arm64/cpu.c b/osfmk/arm64/cpu.c
  #include <kern/cpc.h>
  #include <kern/monotonic.h>
  #include <arm/cpu_data.h>
-@@ -107,6 +108,55 @@
+@@ -107,6 +108,58 @@
   * fires and resumes through arm_init_cpu's wake path, as the virtual platform's test_sleep_in_vm does.
   */
  void (*arm64_platform_sleep_hook)(boolean_t boot_cpu) = NULL;
@@ -26,6 +26,9 @@ diff --git a/osfmk/arm64/cpu.c b/osfmk/arm64/cpu.c
 +__attribute__((weak)) volatile uint32_t native_external_display_active = 0;
 +__attribute__((weak)) volatile uint32_t sheng_system_sleeping = 0;
 +__attribute__((weak)) bool sheng_sched_has_active_gpu_render(void) { return false; }
++__attribute__((weak)) int native_aks_per_user_not_found(void) { return 0; }
++__attribute__((weak)) int native_aks_soft_screen_lock(void) { return 0; }
++__attribute__((weak)) void native_aks_call_detail(uint32_t selector, uint32_t scalar_in_count, uint64_t scalar_in0, int32_t result) { (void)selector; (void)scalar_in_count; (void)scalar_in0; (void)result; }
 +
 +static void
 +sheng_clean_poc(const void *start, size_t length)
