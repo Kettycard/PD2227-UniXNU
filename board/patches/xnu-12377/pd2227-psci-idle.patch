@@ -22,14 +22,14 @@ diff --git a/osfmk/arm64/cpu.c b/osfmk/arm64/cpu.c
 +boolean_t (*arm64_platform_idle_enter_hook)(cpu_id_t cpu_id, boolean_t no_local_timer,
 +    boolean_t (*migrate_local_timers)(void)) = NULL;
 +void (*arm64_platform_idle_resume_hook)(cpu_id_t cpu_id) = NULL;
-+__attribute__((weak)) volatile uint32_t native_legacy_panel_off = 0;
-+__attribute__((weak)) volatile uint32_t native_external_display_active = 0;
-+__attribute__((weak)) volatile uint32_t sheng_system_sleeping = 0;
-+__attribute__((weak)) bool sheng_sched_has_active_gpu_render(void) { return false; }
-+__attribute__((weak)) int native_aks_per_user_not_found(void) { return 0; }
-+__attribute__((weak)) int native_aks_soft_screen_lock(void) { return 0; }
-+__attribute__((weak)) void native_aks_call_detail(uint32_t selector, uint32_t scalar_in_count, uint64_t scalar_in0, int32_t result) { (void)selector; (void)scalar_in_count; (void)scalar_in0; (void)result; }
-+__attribute__((weak)) int native_ram_block_gpu_addon(const uint8_t **data, uint64_t *bytes) { (void)data; (void)bytes; return 0; }
++__attribute__((weak, visibility("hidden"))) volatile uint32_t native_legacy_panel_off = 0;
++__attribute__((weak, visibility("hidden"))) volatile uint32_t native_external_display_active = 0;
++__attribute__((weak, visibility("hidden"))) volatile uint32_t sheng_system_sleeping = 0;
++__attribute__((weak, visibility("hidden"))) bool sheng_sched_has_active_gpu_render(void) { return false; }
++__attribute__((weak, visibility("hidden"))) int native_aks_per_user_not_found(void) { return 0; }
++__attribute__((weak, visibility("hidden"))) int native_aks_soft_screen_lock(void) { return 0; }
++__attribute__((weak, visibility("hidden"))) void native_aks_call_detail(uint32_t selector, uint32_t scalar_in_count, uint64_t scalar_in0, int32_t result) { (void)selector; (void)scalar_in_count; (void)scalar_in0; (void)result; }
++__attribute__((weak, visibility("hidden"))) int native_ram_block_gpu_addon(const uint8_t **data, uint64_t *bytes) { (void)data; (void)bytes; return 0; }
 +
 +static void
 +sheng_clean_poc(const void *start, size_t length)
