@@ -56,7 +56,6 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: UniXNU/uefi-sheng
-          ref: main
           path: uefi-sheng
           submodules: false
 
