@@ -104,6 +104,45 @@ jobs:
           fi
           ./unixnu build kernel "${args[@]}"
 
+      - name: Diagnose Mach-O chained fixup imports on failure
+        if: failure()
+        working-directory: UniXNU
+        run: |
+          python3 - <<'PY'
+          import glob, struct, subprocess
+          for path in sorted(glob.glob("out/pd2227/**/mach.*.bcm2837.unstripped*", recursive=True)):
+              print("===", path, "===")
+              data = open(path, "rb").read()
+              if len(data) < 32 or struct.unpack_from("<I", data, 0)[0] != 0xfeedfacf:
+                  continue
+              ncmds = struct.unpack_from("<I", data, 16)[0]
+              at, fixups = 32, None
+              for _ in range(ncmds):
+                  cmd, size = struct.unpack_from("<II", data, at)
+                  if cmd == 0x80000034:
+                      fixups = struct.unpack_from("<I", data, at + 8)[0]
+                  at += size
+              if fixups is not None:
+                  _, _, imp_off, sym_off, imp_cnt, imp_fmt, _ = struct.unpack_from("<7I", data, fixups)
+                  print(f"LC_DYLD_CHAINED_FIXUPS: imports={imp_cnt} format={imp_fmt}")
+                  if imp_cnt:
+                      step = {1: 4, 2: 8, 3: 16}.get(imp_fmt, 4)
+                      for i in range(min(imp_cnt, 64)):
+                          w = struct.unpack_from("<I", data, fixups + imp_off + i * step)[0]
+                          name_off = (w >> 9) if imp_fmt in (1, 2) else (w >> 32)
+                          if imp_fmt == 3:
+                              q = struct.unpack_from("<Q", data, fixups + imp_off + i * step)[0]
+                              name_off = (q >> 17) & 0xffffffff
+                          end = data.find(b"\x00", fixups + sym_off + name_off)
+                          name = data[fixups + sym_off + name_off:end].decode("utf-8", "replace")
+                          print(f"  import[{i}]: {name}")
+              out = subprocess.run(["nm", "-u", path], capture_output=True, text=True)
+              undef = [l for l in out.stdout.splitlines() if l.strip()]
+              print(f"nm -u count: {len(undef)}")
+              for l in undef[:40]:
+                  print(" ", l)
+          PY
+
       - name: Build UniXNU UEFI package and PD2227 firmware
         if: inputs.build_firmware
         working-directory: UniXNU
