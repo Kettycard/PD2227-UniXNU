@@ -37,6 +37,7 @@
 "patch_series" = ["arch:patches/xnu/series", "soc:patches/xnu-12377/series", "os:patches/xnu/series", "device:patches/xnu-12377/series"]
 
 ["kernel"."embedded_components"]
+"ShengUfs" = "build-pd2227-source-storage.py"
 "ShengHidInput" = "build-pd2227-display-27.py"
 
 ["firmware"]
@@ -135,7 +136,6 @@ ramdisk_max_bytes = 96468992
   "XnuPrelink",
   "DarwinBoot",
   "ShengUfs",
-  "VirtioMmioBlock",
   "VerifiedRoot",
   "RamBlock",
   "GopFramebuffer",
