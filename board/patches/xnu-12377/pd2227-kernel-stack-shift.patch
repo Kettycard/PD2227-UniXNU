@@ -35,15 +35,3 @@ diff --git a/osfmk/kern/stack.c b/osfmk/kern/stack.c
  }
  STARTUP(TUNABLES, STARTUP_RANK_MIDDLE, stack_init);
  
-diff --git a/osfmk/mach/arm/vm_param.h b/osfmk/mach/arm/vm_param.h
---- a/osfmk/mach/arm/vm_param.h
-+++ b/osfmk/mach/arm/vm_param.h
-@@ -292,7 +292,7 @@
- #if __arm64__
- 
- #if XNU_KERNEL_PRIVATE
- #define VM_KERNEL_STRIP_MASK            (-1ULL << (64 - T1SZ_BOOT))
--#define VM_USER_STRIP_MASK              (-1ULL >> (T0SZ_BOOT))
-+#define VM_USER_STRIP_MASK              (-1ULL >> (T0SZ_USER))
- #define _VM_KERNEL_STRIP_PTR(_va)       ({((_va) & 1ULL << 55) ? ((_va) | VM_KERNEL_STRIP_MASK) : ((_va) & VM_USER_STRIP_MASK);})
- #else /* XNU_KERNEL_PRIVATE */
