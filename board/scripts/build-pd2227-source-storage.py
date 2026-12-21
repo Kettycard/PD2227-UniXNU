@@ -110,8 +110,8 @@ def main():
             parser.error(f'missing policy manifest for {name} in {policies / name}')
         manifests.append(chosen.read_bytes())
 
-    cursor = 0
-    table = b''
+    cursor = 32 + 16 * len(manifests)
+    table = bytearray()
     for data in manifests:
         table += struct.pack('<QQ', cursor, len(data))
         cursor += len(data)

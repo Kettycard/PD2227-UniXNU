@@ -1,7 +1,7 @@
 # PD2227（vivo X90 Pro+）UniXNU 裸机双系统移植交接文档（HANDOFF）
 
 > **更新时间**：2026-12-21
-> **当前里程碑**：**M0 完成 / M1 实机验收通过 / M2 r3（实时跑码）与 M3a（显示 + KeyStore + HID + 实体按键 + PD2227 Synaptics TCM SPI6 触控）双镜像均已绿灯打包校验就绪，待回家实机验收！**
+> **当前里程碑**：**M0/M1/M2/M3a 实机验收突破完成（1080×2400 XNU 27 零 Panic 跑至 `IOFindBSDRoot`、`IOMFB` 默认 1080×2400 表面创建成功、`IOHIDInterface` 匹配成功）；M3b（安全 `unixnu`-only UFS + Adreno 740 GPU w/ vivo `a740_zap.mbn` + `AGXAccelerator` + 触控时钟修复）已云端绿灯并完成 96 MiB AVB 打包校验，待实机验收！**
 > **新会话第一动作**：阅读本文档即可无缝接手，无需重新摸索环境与硬件参数。
 
 ---
@@ -73,19 +73,27 @@
     - 新版内核：`artifacts/m2-kernel/kernel-r3.macho`（`95,453,184` B，SHA-256 `51ded7216b64679f5a10d272609aaa64665e54eba0c78a835a5ada692b61a588`）。
     - 96 MiB AVB 镜像：`artifacts/m2-kernel/PD2227-UniXNU-M2-XNU-r3-boot-avb.img`（精确 `100,663,296` B，压缩后 `30,654,464` B / `29.23 MiB`，SHA-256 `90cc541d3fa66417a95d2324518b98b49dc9b7bc5cf6fedea385561689c77a30`）。
 
-### M3a：显示后端、KeyStore、HID、实体按键与 PD2227 Synaptics TCM SPI6 触控（云端绿灯 & 镜像已打包就绪！）
-- **云端构建绿灯**：GitHub Actions Run `50753502001`（提交 `c157d30`，耗时 `17m40s`）全量编过并完成 `XnuPrelink`（`17031/21792` 函数、`2813/3046` kext 目标、`LC_DYLD_CHAINED_FIXUPS imports=0`、`IOMobileFramebufferLegacy` 与 `IOHIDDevice` `required_original_branches` 全部通过）。
-- **M3a 产物**：
-  - `artifacts/m3a-kernel/kernel.macho`（`95,600,640` B / `91.17 MiB`，Mach-O 64-bit `arm64e` MH_FILESET，SHA-256 `b04f9b938032b7c460cfe5d638d0cf5747316d84bbac3b1b8507810618ab9cf7`）
-  - `artifacts/m3a-kernel/PD2227-UniXNU-M3a-XNU-boot-avb.img`（精确 `100,663,296` B / 96 MiB，压缩前 `30,720,000` B / `29.30 MiB`，SHA-256 `c51dc608973cccd0b9b2eb5e39754477dc698431f33b36f45cd71094bed4c70`，复建脚本 `scripts/build-m3a-bootimg.sh`）
-- **核心架构**：新建精简洁净的 `board/scripts/build-pd2227-display-27.py`（避免引入小米专属外设驱动），统一编入 `libNativeLegacyDisplay.late.a`：
-  1. **显示与帧呈现**：`GopFramebuffer`（`NativeLegacyDisplay` + `NativeGOPPresenter` + `legacy-display-24A446.json`）+ `LegacyDisplayProbe.cpp`。
-  2. **KeyStore 与 HID**：`AppleKeyStoreState`（`KeyStoreProbe.cpp`）+ `ShengHidInput`（`NativeHidInput.cpp` + `hid-device-24A446.json` + `HidInputProbe.cpp`）。
-  3. **实体按键**：`ButtonProbe.cpp`（PMK8550 PON Power/Vol- + PM8550 SID1 GPIO6 Vol+，已在 M1 实机确认硬件一致）。
-  4. **PD2227 专属 Synaptics TCM over SPI6 触控驱动**（洁净室自主实现）：
-     - `board/package/Pd2227TouchBoard.h`：实机 `dtbo_03.dts` / `vb_dtb_01.dts` / Linux v6.12 `gcc-sm8550.c` / `pinctrl-sm8550.c` 精确参数（`QUP1` wrapper `0xac0000` / `SE6 0xa98000` / SMMU SID `0xa3` / GIC SPI `0x16b` / GCC `0x52008 BIT(28)` halt `0x18754` RCG `0x18760` / TLMM `GPIO48 MISO func=2`、`GPIO49..51 func=1`、`RST=GPIO24`、`IRQ=GPIO25` / 10 MHz SPI Mode 0 / `14400×32000` → `30480×20320` HID 映射）。
-     - `board/package/SynaTcmProtocol.{h,c}` + `board/package/tests/SynaTcmProtocolTests.c`：TCM v1 SPI `0xA5` 同步与 `STATUS_CONTINUED_READ` 重组、`CMD_IDENTIFY` / `CMD_GET_APP_INFO` / 动态 `CMD_GET_TOUCH_REPORT_CONFIG` 位流解码器，**已在 WSL GCC ASan+UBSan 全绿通过**。
-     - `board/package/Pd2227TouchProbe.cpp`：支持 `touch=1..4` 分级实机探测（当前默认 `touch=3` 只读识别芯片型号与报告布局，零风险）+ `touch-rot=<0..7>` 方向位掩码。
+### M3a：显示后端、KeyStore、HID、实体按键与 PD2227 Synaptics TCM SPI6 触控（**实机零 Panic 跑完全部内核启动！**）
+- **云端构建绿灯**：GitHub Actions Run `50753502001`（提交 `c157d30`，耗时 `17m40s`）全量编过并完成 `XnuPrelink`（`17031/21792` 函数、`2813/3046` kext 目标、`LC_DYLD_CHAINED_FIXUPS imports=0`）。
+- **M3a r2 实机验收结果**（镜像 `artifacts/m3a-kernel/PD2227-UniXNU-M3a-r2-XNU-boot-avb.img`，SHA-256 `1dace4a918fe632e6e8a784f2acfbde2c8a5c9a7756f42a2c1fb94aaa5883860`）：
+  1. **1080×2400 OLED 实时 XNU `-v` 控制台跑码完全成功**，`AppleImage4-374~14049`、`AMFI (iPad17,3)`、`Seatbelt Sandbox`、`vnguard`、`CoreAnalyticsHub`、`apfs-3200.2.1` 全部干净初始化，**零 Panic 推进至 `IOFindBSDRoot` (`Waiting on IOMedia`)**！
+  2. **`IOMobileFramebufferLegacy` (`IOMFB`) + `pd2227-fb` 实机成功**：`IOMFB: driver commit; pd2227-fb: default surface ... status 0x0 valid 1 1080x2400 stride 4352 bytes 10452992`。
+  3. **`IOHIDDevice` / `IOHIDInterface` 实机注册并匹配**：`IOHIDInterface(0x100000166): matching deferred by IOHIDEventDriver`。
+  4. **`Pd2227Touch` 实机硬件寄存器验证命中**：读出 `s1 vote=40000200 haltS6=80004000 dfsr=00000021 rstCtl=00000081 irqIo=00000000`，并据此精准定位 `clock unhalt timeout` 原因（`M_AHB`/`S_AHB` 的 `HW_CTL` bit 1 与 `GPLL0` 投票），已在 M3b 中修复。
+
+### M3b：安全 `unixnu`-only UFS + Adreno 740 GPU（vivo 专属 `a740_zap.mbn`）+ 触控时钟修复（**云端绿灯 & 96 MiB AVB 镜像打包就绪！**）
+- **云端构建绿灯**：GitHub Actions **Run `50796606023`**（提交 `9125c52`，耗时 `19m32s`）全量通过 108 个 XNU 27 补丁（含 `zzzz-sheng-ipados27-bringup.patch` 混合页表与 `IOUserClient2022` 修复）、19 个归档与 `XnuPrelink`（`17069/21792` 函数、`2818/3046` kext 目标、`LC_DYLD_CHAINED_FIXUPS imports=0`）。
+- **M3b 产物**（复建脚本 `scripts/build-m3b-bootimg.sh`）：
+  - `artifacts/m3b-kernel/kernel.macho`（`95,928,320` B / `91.48 MiB`，`Mach-O 64-bit arm64e MH_FILESET`，SHA-256 `fef8e17f7116cb028c4f4e03bc6b3354f3dc407840c77f8d1f36f3cc6ea2da8b`）
+  - `artifacts/m3b-kernel/root-policies.bin`（`1,152` B，`VROOTB01` OS+SystemOS 签名策略头，SHA-256 `e0787c6c86441714f090642594c97dee5b8bfb472278823bcde1cfa9a8a3b46b`）
+  - `artifacts/m3b-kernel/PD2227-UniXNU-M3b-XNU-boot-avb.img`（精确 `100,663,296` B / 96 MiB，压缩原始镜像 `31,014,912` B / `29.58 MiB`，AVB `SHA256_RSA2048`，SHA-256 `e630a1ac5c951feeabcaa6474440461e3c8939633a732c87889c5c16082f3f6f`）
+- **M3b 核心改动**：
+  1. **双系统存储安全红线 (`board/scripts/build-pd2227-source-storage.py` + `board/package/SourceStorage.cpp`)**：编译时强断言将 `ShengUfs/RootLayout.h` 锁定为**仅查找 GPT `"unixnu"` 分区（绝不碰 Android `"userdata"`）**；支持 `native-ufs-probe-only=1`，在未切出 `"unixnu"` 分区前完成 UFS 4.0 控制器 (`0x1d84000`) + `apps_smmu` SID `0x60` + LUN0 GPT CRC 校验后优雅继续启动，不触发 panic。
+  2. **Adreno 740 GPU + GMU + `AGXAccelerator` (`board/scripts/build-pd2227-adreno740-kits.py` + `board/package/GpuPowerProbe.cpp`)**：
+     - 实机 `vb_dtb_01.dts` 交叉验证 `kgsl-3d0@3d00000` (`chipid=0x43050a01`)、`rscc@3d50000`、`gmu`、`kgsl-smmu@3da0000`、`aop_cmd_db_region@81c60000`、`gpu_micro_code_region@9b09a000` 与 SM8550 100% 一致；
+     - 通过 GitHub Actions Secret `PD2227_A740_ZAP_B64`（本地缓存 `board/.cache/firmware/pd2227-gpu/a740_zap.mbn` 已 gitignore）安全注入 **vivo 专属签名 `a740_zap.mbn`**（`12,088` B，SHA-256 `ec1bdc6b0608516e76f5d113b9cf7be3be536a28e7cc9c8a5c4948f119ef821e`），严禁专有固件进入公开 Git 仓；
+     - `GpuPowerProbe.cpp` 增加 `IOLog("Pd2227GPU[%u]: %s\n", ...)`，使 CX/SMMU/GMU/CmdDB/GX/ZAP/SQE/PM4 每一步均实时打印到屏幕。
+  3. **PD2227 Synaptics TCM SPI6 触控时钟修复 (`board/package/Pd2227TouchProbe.cpp`)**：补齐 `GPLL0` (`0x52018`) 投票锁定、`M_AHB`/`S_AHB` 允许 `HW_CTL` (bit 1) 自动门控就绪、36-bit DMA 掩码 (`0xfffffff000ULL`) 与详细时钟故障寄存器打印。
 
 ---
 
@@ -98,17 +106,18 @@
 
 ## 5. 下一会话直接执行的路线清单
 
-### Step 1（回家后立即实机验收）
-1. **先测 M2 r3**（纯净基线跑码）：经用户确认刷入 `artifacts/m2-kernel/PD2227-UniXNU-M2-XNU-r3-boot-avb.img` 验证 1080×2400 OLED 屏幕实时滚动输出 `iBoot 7.0.0` → `AMFI` → `Sandbox` → `APFS` → `IOFindBSDRoot`！
-2. **紧接着测 M3a**（全套显示 + KeyStore + HID + 实体按键 + Synaptics TCM SPI6 触控探测）：刷入已打包就绪的 `artifacts/m3a-kernel/PD2227-UniXNU-M3a-XNU-boot-avb.img`，直接在屏幕上查看 `NativeLegacyDisplay` 注册、`ButtonProbe` 状态以及 `Pd2227Touch (touch=3)` 打印的真实 Synaptics 芯片型号 / Build ID / 坐标范围！
+### Step 1（实机验收 M3b 镜像）
+- 经用户确认进入 Fastboot 后刷入 `artifacts/m3b-kernel/PD2227-UniXNU-M3b-XNU-boot-avb.img`，选 `Boot PD2227` 在 1080×2400 屏幕上一次性验收四路硬核输出：
+  1. `Pd2227SourceStorage`：UFS 4.0 控制器 + `apps_smmu` SID `0x60` + LUN 0 GPT CRC 校验通过，安全跳过 Android `userdata` 等待 `"unixnu"` 分区；
+  2. `Pd2227Touch`：`s2 geni_spi_read_info` + `TCM IDENTIFY` + `APP_INFO` + `TOUCH_CONFIG`（若识别成功，下一步打开 `touch=4` + `touch-hid=1` 实测触控上报）；
+  3. `Pd2227GPU[4..7]`：Adreno 740 CX GDSC → GPU SMMU → GMU 冷启与 HFI ACK → GX 上电 → vivo `a740_zap.mbn` TZ 验签 → SQE/PM4 环路自检；
+  4. `IOMFB` + `IOUserClient2022` 补丁 + KeyStore + HID + 按键全绿。
 
-### Step 2（M3b：存储 + Adreno 740 GPU + Wi-Fi/BT）
-1. **存储与根文件系统**：接入 `ShengUfs` + `RamBlock` + `VerifiedRoot` + `sheng-source-storage`（**安全红线**：改造 `RootLayout.h` 优先查 `"unixnu"` 分区，绝不对 Android `"userdata"` 开放写窗口）。
-2. **GPU**：从原厂 `super.img` (`vendor_a`) 或实机提取 vivo 签名的 `a740_zap.mbn`，连同 `gmu_gen70200.bin` + `a740_sqe.fw` 接入 `Adreno740` + `NativeMetal`。
-3. **无线与 USB**：接入 WCN7850 (`kiwi_v2` 固件已定位在原厂备份 `modem_a.img ::/image/kiwi/` 与 `bluetooth_a.img ::/image/`) 与 `QcomDwc3`。
+### Step 2（M3c：无线/USB 与用户态图形栈准备）
+- 接入 `Ath12kWifi`（WCN7850 固件已定位在原厂 `modem_a.img ::/image/kiwi/`）、`QcaBluetooth`（`bluetooth_a.img ::/image/`）、`QcomDwc3`、`NativeMetal` userspace bundle 与 `ipados-27.0.1-24A446` 根文件系统构建。
 
 ### Step 3（切真 iPhone iOS 27）
-- 底层外设与图形桌面在 `ipados-27.0.1-24A446` 稳定后，新建 `ios-27.0.1-24A446`（iPhone Profile）：替换 iPhone IPSW `KernelCache`/TrustCache、重定位 AMFI early-init 偏移、重跑 `XnuPrelink`、更新 ADT 机型标识为对应 iPhone。
+- 在 `ipados-27.0.1-24A446` 跑通图形桌面与外设后，新建 `ios-27.0.1-24A446`（iPhone Profile）：替换 iPhone IPSW `KernelCache`/TrustCache、重定位 AMFI early-init 偏移、重跑 `XnuPrelink`、更新 ADT 机型标识。
 
 ### Step 4（M4：无损双系统分区与切换）
-- 实机验收 Moecho R2 Recovery 解密 `/data` 并做整机完整备份 → 使用 `UniXNU/scripts/dual_sys/partition.py` 缩减 F2FS `userdata` 切出 `unixnu` 分区 → 建立安全双系统切换方案（Android Evolution X 17 ↔ iOS 27）。
+- 实机验收 Moecho R2 Recovery 解密 `/data` 并完整备份 → 用 `UniXNU/scripts/dual_sys/partition.py` 缩减 F2FS `userdata` 切出 `"unixnu"` 分区 → 刷入 iOS/iPadOS 27 根镜像建立 Android Evolution X 17 ↔ iOS 27 无损双系统。

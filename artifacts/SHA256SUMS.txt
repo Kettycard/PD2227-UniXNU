@@ -9,3 +9,7 @@ f5add4d013177e9a9c8ec2bb27984e82814b662a341f6d587d7d9ace315c7992  m2-kernel/PD22
 90cc541d3fa66417a95d2324518b98b49dc9b7bc5cf6fedea385561689c77a30  m2-kernel/PD2227-UniXNU-M2-XNU-r3-boot-avb.img
 b04f9b938032b7c460cfe5d638d0cf5747316d84bbac3b1b8507810618ab9cf7  m3a-kernel/kernel.macho
 c51dc608973cccd0b9b2eb5e39754477dc698431f33b36f45cd71094bed4c70  m3a-kernel/PD2227-UniXNU-M3a-XNU-boot-avb.img
+1dace4a918fe632e6e8a784f2acfbde2c8a5c9a7756f42a2c1fb94aaa5883860  m3a-kernel/PD2227-UniXNU-M3a-r2-XNU-boot-avb.img
+fef8e17f7116cb028c4f4e03bc6b3354f3dc407840c77f8d1f36f3cc6ea2da8b  m3b-kernel/kernel.macho
+e0787c6c86441714f090642594c97dee5b8bfb472278823bcde1cfa9a8a3b46b  m3b-kernel/root-policies.bin
+e630a1ac5c951feeabcaa6474440461e3c8939633a732c87889c5c16082f3f6f  m3b-kernel/PD2227-UniXNU-M3b-XNU-boot-avb.img
