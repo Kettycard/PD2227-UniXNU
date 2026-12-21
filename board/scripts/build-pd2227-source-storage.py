@@ -198,35 +198,13 @@ OSDefineOperatorMethods(IOBlockStorageDevice)
     for src in sources:
         recipe = c if src.suffix == '.c' else cpp
         dst = out / (src.stem + '.o')
-        extra = list(includes) + list(flags)
-        if src.name == 'NativeUfs.cpp':
-            extra.append('-mgeneral-regs-only')
-        cmd, i = [], 0
-        args_list = recipe['arguments']
-        while i < len(args_list):
-            v = args_list[i]
-            if v == recipe['file']:
-                cmd.append(str(src))
-            elif v == '-o':
-                cmd += ['-o', str(dst)]
-                i += 1
-            elif v in ('-MF', '-MJ'):
-                i += 1
-            elif v == '-Xclang' and i + 1 < len(args_list) and args_list[i + 1].startswith('-W'):
-                i += 1
-            elif not v.startswith('-W') and v not in ('-MD', '-MP'):
-                cmd.append(v)
-            i += 1
-        cmd += extra + [
-            '-Wall', '-Wextra', '-Werror',
-            '-Wno-unused-parameter', '-Wno-c99-designator',
-            '-Wno-reorder-init-list', '-Wno-deprecated-enum-enum-conversion',
-            '-Wno-unnecessary-virtual-specifier', '-Wno-incompatible-sysroot',
-            '-Wno-missing-field-initializers',
-        ]
-        res = subprocess.run(cmd, cwd=recipe['directory'], capture_output=True, text=True)
+        cmd = build.compile_command(recipe, src, dst, includes, flags)
+        if src == base:
+            cmd.append('-Wno-error')
+        res = subprocess.run(cmd, cwd=recipe['directory'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         if res.returncode != 0:
-            raise SystemExit(f'compile failed for {src}:\n{res.stderr[-3000:]}')
+            raise SystemExit(f'compile failed for {src}:\n{res.stdout[-4000:]}')
+        target.check_object(dst.read_bytes(), src.name)
         inputs[src.name] = build.sha(src)
         if src.name in late_symbols:
             late = out / (src.stem + '.late.o')
