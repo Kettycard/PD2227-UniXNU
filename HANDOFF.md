@@ -1,7 +1,7 @@
 # PD2227（vivo X90 Pro+）UniXNU 裸机双系统移植交接文档（HANDOFF）
 
 > **更新时间**：2026-12-21
-> **当前里程碑**：**M0 完成 / M1 实机验收通过 / M2 真机成功启动 Apple XNU 12377 (`arm64e` 16K) 并零 panic 越过 `bsd_init`！**
+> **当前里程碑**：**M0 完成 / M1 实机验收通过 / M2 r3（带屏幕实时跑码）已打包就绪 / M3a（显示 + KeyStore + HID + 实体按键 + PD2227 Synaptics TCM SPI6 触控）已落地并提交云端编译！**
 > **新会话第一动作**：阅读本文档即可无缝接手，无需重新摸索环境与硬件参数。
 
 ---
@@ -68,11 +68,20 @@
     - 真机成功由 DarwinBoot 交权给 XNU 12377（确认 `TGran16 1 [supported]`、`window 0x10000000`、`pa 0x881004000`），成功开启 MMU、完成 `arm_vm_init` 和 Mach 初始化并进入 `bsd_init`，最终触发 `machine_routines.c:3379 Assertion failed: _unsafe_kernel_text_initialized`（屏幕 panic 日志清晰可读）。
   - **M2 r2**（`PD2227-UniXNU-M2-XNU-r2-boot-avb.img`，SHA-256 `f5add4d0...`，在 `board.toml` 补齐 `[adt.chosen.u32] kernel-ctrr-to-be-enabled = 0`）：
     - **零 panic 越过 `bsd_init` 断言！** 屏幕停在 `Exiting boot services... Lock Capsule Interface` 后无文字滚动，片刻后黑屏无自动重启。
-- **“停住无字/随后黑屏”的根因已查明并已写好修复补丁（待云端重编验证）**：
-  - 与上游 SM8550 同类机 `vermeer` 实证完全一致：XNU ARM64 路径默认从不调用 `kPETextScreen`（只有 x86 `km.c` 调用），且先前 `kernel_args` 带了 `serial=3`，导致 `bsd_init` 之后的全部 `kprintf` / `IOLog` 被丢进无连接的串口；XNU 实际已活生生跑到 `IOFindBSDRoot` 默默等待 `30s + 120s` 根设备超时（期间无屏幕输出且面板超时灭屏）。
-  - **已合入修复（未重编 `kernel.macho`）**：
-    - 新增 `board/patches/xnu-12377/pd2227-framebuffer-console.patch`（已在本地 `xnu-work` `git apply --check` 通过）：在 `osfmk/kern/startup.c` 调用 `initialize_screen(NULL, kPEAcquireScreen)` 之后紧接调用 `switch_to_video_console(); initialize_screen(NULL, kPETextScreen);`。
-    - 已从 `board/board.toml` 的 `kernel_args` 中移除 `serial=3`。
+  - **M2 r3（带帧缓冲实时跑码，已打包校验就绪待实机刷写）**：
+    - 云端构建 Run `50730182035`（耗时 `17m51s`，绿灯）合入 `pd2227-framebuffer-console.patch`（`switch_to_video_console(); initialize_screen(NULL, kPETextScreen);`）并移除 `serial=3`。
+    - 新版内核：`artifacts/m2-kernel/kernel-r3.macho`（`95,453,184` B，SHA-256 `51ded7216b64679f5a10d272609aaa64665e54eba0c78a835a5ada692b61a588`）。
+    - 96 MiB AVB 镜像：`artifacts/m2-kernel/PD2227-UniXNU-M2-XNU-r3-boot-avb.img`（精确 `100,663,296` B，压缩后 `30,654,464` B / `29.23 MiB`，SHA-256 `90cc541d3fa66417a95d2324518b98b49dc9b7bc5cf6fedea385561689c77a30`）。
+
+### M3a：显示后端、KeyStore、HID、实体按键与 PD2227 Synaptics TCM SPI6 触控（已落地并推送云端编译）
+- **核心架构**：新建精简洁净的 `board/scripts/build-pd2227-display-27.py`（避免引入小米专属外设驱动），统一编入 `libNativeLegacyDisplay.late.a`：
+  1. **显示与帧呈现**：`GopFramebuffer`（`NativeLegacyDisplay` + `NativeGOPPresenter` + `legacy-display-24A446.json`）+ `LegacyDisplayProbe.cpp`，并**恢复 `ipados-27.0.1-24A446` 严格 `kernel.prelink.regression_policy` 零新增 stub 检查**。
+  2. **KeyStore 与 HID**：`AppleKeyStoreState`（`KeyStoreProbe.cpp`）+ `ShengHidInput`（`NativeHidInput.cpp` + `hid-device-24A446.json` + `HidInputProbe.cpp`）。
+  3. **实体按键**：`ButtonProbe.cpp`（PMK8550 PON Power/Vol- + PM8550 SID1 GPIO6 Vol+，已在 M1 实机确认硬件一致）。
+  4. **PD2227 专属 Synaptics TCM over SPI6 触控驱动**（洁净室自主实现）：
+     - `board/package/Pd2227TouchBoard.h`：实机 `dtbo_03.dts` / `vb_dtb_01.dts` / Linux v6.12 `gcc-sm8550.c` / `pinctrl-sm8550.c` 精确参数（`QUP1` wrapper `0xac0000` / `SE6 0xa98000` / SMMU SID `0xa3` / GIC SPI `0x16b` / GCC `0x52008 BIT(28)` halt `0x18754` RCG `0x18760` / TLMM `GPIO48 MISO func=2`、`GPIO49..51 func=1`、`RST=GPIO24`、`IRQ=GPIO25` / 10 MHz SPI Mode 0 / `14400×32000` → `30480×20320` HID 映射）。
+     - `board/package/SynaTcmProtocol.{h,c}` + `board/package/tests/SynaTcmProtocolTests.c`：TCM v1 SPI `0xA5` 同步与 `STATUS_CONTINUED_READ` 重组、`CMD_IDENTIFY` / `CMD_GET_APP_INFO` / 动态 `CMD_GET_TOUCH_REPORT_CONFIG` 位流解码器，**已在 WSL GCC ASan+UBSan 全绿通过**。
+     - `board/package/Pd2227TouchProbe.cpp`：支持 `touch=1..4` 分级实机探测（当前默认 `touch=3` 只读识别芯片型号与报告布局，零风险）+ `touch-rot=<0..7>` 方向位掩码。
 
 ---
 
@@ -85,17 +94,15 @@
 
 ## 5. 下一会话直接执行的路线清单
 
-### Step 1（立即执行，验证屏幕实时 XNU `-v` 跑码）
-1. 触发 GitHub Actions `build-pd2227-macos.yml`（`os_profile=ipados-27.0.1-24A446`, `build_firmware=false`），编译包含 `pd2227-framebuffer-console.patch` 的新版 `kernel.macho`（耗时 ~15 分钟）。
-   - 命令：`gh workflow run build-pd2227-macos.yml -R Kettycard/PD2227-UniXNU -f os_profile=ipados-27.0.1-24A446 -f skip_prelink=false -f build_firmware=false`
-2. 下载 `kernel.macho` 后在 WSL 执行 `scripts/build-m2-bootimg.sh` 生成带屏幕实时跑码的 `M2 r3` 镜像，经用户确认刷入 `boot_a` 验证：预期 1080×2400 屏幕将完整滚动输出 `iBoot 7.0.0` → `AMFI` → `Sandbox` → `APFS` → `IOFindBSDRoot` 全流程跑码！
+### Step 1（立即执行，实机验收 M2 r3 屏幕实时跑码）
+1. 经用户确认后将已打包校验好的 `artifacts/m2-kernel/PD2227-UniXNU-M2-XNU-r3-boot-avb.img` 刷入 `boot_a` 验证：预期 1080×2400 OLED 屏幕将完整滚动输出 `iBoot 7.0.0` → `AMFI` → `Sandbox` → `APFS` → `IOFindBSDRoot` 全流程跑码！
 
-### Step 2（M3：接入存储、显示、GPU 与触控，跑通 iPadOS 27 桌面）
-- **优先方案（减少重复云端等待，可与 Step 1 或紧随其后分批推进）**：
-  1. **存储与根文件系统**：参考 `UniXNU-sheng` 与 `vermeer` 配置，接入 `ShengUfs` + `RamBlock` + `VerifiedRoot` + `sheng-source-storage`（注意 `vermeer` 经验：补齐 `[adt.chosen.bytes] boot-manifest-hash` 与 `build-sheng-source-storage.py` 的 `kit=pd2227` 路径解析）；先用内存/只读最小 Data seed 验证挂载根卷进 `launchd`。
-  2. **显示与 GPU**：接入 `build-gop-legacy-display-27.py`（恢复 `prelink regression_policy` 零新增 stub）、`Adreno740` + `NativeMetal`。
-  3. **PD2227 专属触控**：基于 `QcomGeniSpi` 编写/适配 **Synaptics TCM over SPI** 触控驱动（`qupv3_se6_spi @ 0xa98000`，10 MHz，`CS=GPIO51`、`RST=GPIO24`、`IRQ=GPIO25`、`AVDD=pm_humu_l14`，`14400×32000`）。
-  4. **网络与蓝牙**：启用 `Ath12kWifi`、`QcaBluetooth`（WCN7850 `kiwi_v2`）与 `QcomDwc3`。
+### Step 2（M3a 实机验收 + M3b 存储与 GPU 推进）
+1. 拉取已触发的 M3a 云端 `macos-26` 构建 `kernel.macho`，打包 M3a 镜像实机验证：`IOMobileFramebufferLegacy` 注册、SPMI 按键中断、以及 `Pd2227Touch (touch=3)` 打印出真实 Synaptics S3910 型号/Build ID/坐标范围。
+2. **M3b 存储与 GPU**：
+   - 接入 `ShengUfs` + `RamBlock` + `VerifiedRoot` + `sheng-source-storage`（**安全红线**：改造 `RootLayout.h` 优先查 `"unixnu"` 分区，绝不对 Android `"userdata"` 开放写窗口）。
+   - 从原厂 `super.img` (`vendor_a`) 或实机提取 vivo 签名的 `a740_zap.mbn`，连同 `gmu_gen70200.bin` + `a740_sqe.fw` 接入 `Adreno740` + `NativeMetal`。
+   - 接入 WCN7850 (`kiwi_v2` 固件已定位在原厂备份 `modem_a.img ::/image/kiwi/` 与 `bluetooth_a.img ::/image/`) 与 `QcomDwc3`。
 
 ### Step 3（切真 iPhone iOS 27）
 - 底层外设与图形桌面在 `ipados-27.0.1-24A446` 稳定后，新建 `ios-27.0.1-24A446`（iPhone Profile）：替换 iPhone IPSW `KernelCache`/TrustCache、重定位 AMFI early-init 偏移、重跑 `XnuPrelink`、更新 ADT 机型标识为对应 iPhone。

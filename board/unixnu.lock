@@ -18,6 +18,12 @@ commit = "f61266ce4e54bafd0986f967201b0fcc77406f6f"
 [source."QcomDwc3"]
 commit = "f5edd26d8c539a4faff2c6de151ba4a3c8796bde"
 
+[source."ShengHidInput"]
+commit = "d28309218dc11839d1478d384dcc5bdfc5d3563c"
+
+[source."ShengNovatekTouch"]
+commit = "a716c517f32d2777988b85b07e7e4a627e2f7070"
+
 [source."corecrypto-2023"]
 commit = "11fba65b12d8830630e248dfa8344caf8b065f26"
 
