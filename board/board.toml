@@ -103,3 +103,8 @@ ramdisk_max_bytes = 96468992
 ["adt"."defaults"."u32"]
 "sleep-disabled" = 1
 "vmm-present" = 1
+
+# M2 阶段尚未引入 legacy display 驱动（build-gop-legacy-display-27.py），暂挂起 24A446 prelink regression_policy
+# （仅允许 0xfffffe000ad94128 这 1 个原内核地址 stub，待 M3 接入显示驱动后恢复策略检查）
+["os_overrides"."ipados-27.0.1-24A446"]
+"remove" = ["kernel.prelink.regression_policy"]

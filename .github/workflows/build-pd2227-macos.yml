@@ -155,7 +155,7 @@ jobs:
         if: always()
         run: |
           mkdir -p "$GITHUB_WORKSPACE/dist/logs"
-          find "$GITHUB_WORKSPACE/UniXNU/out/pd2227" -name 'kernel.macho' -exec cp {} "$GITHUB_WORKSPACE/dist/" \; || true
+          find "$GITHUB_WORKSPACE/UniXNU/out/pd2227" \( -name 'kernel.macho' -o -name 'kernel.macho.json' \) -exec cp {} "$GITHUB_WORKSPACE/dist/" \; || true
           find "$GITHUB_WORKSPACE/UniXNU/out/pd2227" -name '*.log' -exec cp {} "$GITHUB_WORKSPACE/dist/logs/" \; || true
           if [ -f "$GITHUB_WORKSPACE/uefi-sheng/Build/pd2227Pkg/DEBUG_CLANGPDB/FV/SILICIUM_UEFI.fd" ]; then
             cp "$GITHUB_WORKSPACE/uefi-sheng/Build/pd2227Pkg/DEBUG_CLANGPDB/FV/SILICIUM_UEFI.fd" "$GITHUB_WORKSPACE/dist/"
