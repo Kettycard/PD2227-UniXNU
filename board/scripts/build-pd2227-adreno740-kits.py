@@ -4,8 +4,10 @@ import base64
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 from kernel_target import TRIPLE
 
@@ -135,3 +137,18 @@ missing = [s for s in ('_ShengGmuColdStart', '_ShengGmuBuildStartup',
 if missing:
     sys.exit('Required kit definitions absent: ' + ', '.join(missing))
 print(f'PASS: {len(objects)} PD2227 Adreno740 kit objects archived (with vivo PD2227 a740_zap.mbn)')
+
+# If building against a custom OS profile (e.g. real iPhone ios-27.0.1-24A446), stage its matching
+# IOAcceleratorES base ABI JSON for build-adreno740-accelerator.py.
+profile_env = os.environ.get('UNIXNU_OS_PROFILE', '')
+if profile_env and Path(profile_env).is_file():
+    kc_sha = tomllib.loads(Path(profile_env).read_text()).get('kernel', {}).get('prelink', {}).get('kernelcache_sha256')
+    build_id = os.environ.get('UNIXNU_IPSW_BUILD') or '24A446'
+    script_dir = Path(__file__).resolve().parent
+    for cand in sorted(script_dir.glob(f'ioaccelerator-base-abi-{build_id}*.json')):
+        if json.loads(cand.read_text()).get('kernelcache_sha256') == kc_sha:
+            dst = ROOT / f'build/gpu-analysis/ioaccelerator-base-abi-{build_id}.json'
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(cand, dst)
+            print(f'Staged {cand.name} -> {dst}')
+            break

@@ -174,7 +174,24 @@ ramdisk_max_bytes = 96468992
 ["adt"."buttons"."u32"]
 "home-button-type" = 2
 
-# M3a 阶段尚未引入全部 sheng/source-storage 内核补丁，原内核 0xfffffe000ad94128 在 5 个 kext 中各产生 1 个 stub
-# （与 M2 及上游同类机 vermeer 一致；IOMobileFramebufferLegacy 与 IOHIDDevice required_original_branches 已全部通过）
+["package"."defconfig"]
+"ipados-27.0.1-24A446" = "pd2227_ipados27_defconfig"
+"ios-27.0.1-24A446" = "pd2227_ios27_defconfig"
+
+# M3a/M3b 阶段暂不启用 sheng 专属 prelink-regression 策略
 ["os_overrides"."ipados-27.0.1-24A446"]
+"remove" = ["kernel.prelink.regression_policy"]
+
+["os_overrides"."ios-27.0.1-24A446"."kernel"]
+"defconfig" = "pd2227_ios27_defconfig"
+"config_fragments" = ["arch:configs/common.config", "os:configs/ios.config"]
+
+["os_overrides"."ios-27.0.1-24A446"."adt"."product"."string"]
+"model" = "D84AP"
+"artwork-display-gamut" = "P3"
+
+["os_overrides"."ios-27.0.1-24A446"."payload"."adt"]
+"chip_id" = "8130"
+
+["os_overrides"."ios-27.0.1-24A446"]
 "remove" = ["kernel.prelink.regression_policy"]

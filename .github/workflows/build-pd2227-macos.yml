@@ -6,7 +6,7 @@ on:
       os_profile:
         description: "目标 OS Profile"
         type: choice
-        options: ["ipados-27.0.1-24A446", "macos-27.3-26C5035r"]
+        options: ["ipados-27.0.1-24A446", "ios-27.0.1-24A446", "macos-27.3-26C5035r"]
         default: "ipados-27.0.1-24A446"
       skip_prelink:
         description: "跳过 XnuPrelink（仅验证开源 XNU 内核编译）"
@@ -78,26 +78,43 @@ jobs:
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
 
+      - name: Inject custom PD2227 OS profiles and XnuPrelink fixtures
+        run: |
+          if [ -d pd2227-repo/os-profiles/ios-27.0.1-24A446 ]; then
+            mkdir -p UniXNU/profiles/os/ios-27.0.1-24A446
+            cp -R pd2227-repo/os-profiles/ios-27.0.1-24A446/* UniXNU/profiles/os/ios-27.0.1-24A446/
+            if [ -f pd2227-repo/os-profiles/ios-27.0.1-24A446/fileset-24A446-iphone16_2-symbols.json ]; then
+              cp pd2227-repo/os-profiles/ios-27.0.1-24A446/fileset-24A446-iphone16_2-symbols.json \
+                 UniXNU/kits/XnuPrelink/fixtures/fileset-24A446-iphone16_2-symbols.json
+            fi
+          fi
+
       - name: Configure and fetch UniXNU dependencies
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          OS_PROFILE: ${{ inputs.os_profile }}
         working-directory: UniXNU
         run: |
-          ./unixnu defconfig pd2227_ipados27_defconfig -D "$GITHUB_WORKSPACE/pd2227-repo/board"
-          ./unixnu fetch
-          ./unixnu status --json
-          ./unixnu ipsw fetch
+          DEFCONFIG="pd2227_ipados27_defconfig"
+          if [ "$OS_PROFILE" = "ios-27.0.1-24A446" ]; then
+            DEFCONFIG="pd2227_ios27_defconfig"
+          fi
+          ./unixnu defconfig "$DEFCONFIG" --os "$OS_PROFILE" -D "$GITHUB_WORKSPACE/pd2227-repo/board"
+          ./unixnu fetch --os "$OS_PROFILE" -D "$GITHUB_WORKSPACE/pd2227-repo/board"
+          ./unixnu status --os "$OS_PROFILE" -D "$GITHUB_WORKSPACE/pd2227-repo/board" --json
+          ./unixnu ipsw fetch --os "$OS_PROFILE" -D "$GITHUB_WORKSPACE/pd2227-repo/board"
 
       - name: Build PD2227 XNU kernel (arm64e)
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          OS_PROFILE: ${{ inputs.os_profile }}
           SKIP_PRELINK: ${{ inputs.skip_prelink }}
           PD2227_A740_ZAP_B64: ${{ secrets.PD2227_A740_ZAP_B64 }}
         working-directory: UniXNU
         run: |
           KC=$(find out/ipsw -iname '*kernelcache*' -type f | head -n 1)
           echo "KernelCache: ${KC:-none}"
-          args=(-j "$(sysctl -n hw.ncpu)")
+          args=(--os "$OS_PROFILE" -D "$GITHUB_WORKSPACE/pd2227-repo/board" -j "$(sysctl -n hw.ncpu)")
           if [ "$SKIP_PRELINK" = "true" ]; then
             args+=(--skip-prelink)
           elif [ -n "$KC" ]; then

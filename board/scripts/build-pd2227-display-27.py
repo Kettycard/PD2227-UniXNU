@@ -15,6 +15,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import tomllib
 from kernel_target import ARCH, IOS_VERSION, TRIPLE
 
 _parser = argparse.ArgumentParser(add_help=False)
@@ -37,7 +38,23 @@ OUT = ROOT / 'build/native-legacy-display'
 OUT.mkdir(parents=True, exist_ok=True)
 sys.path.insert(0, str(ROOT / 'kits/XnuPrelink'))
 
-ABI_PATH = Path(__file__).resolve().with_name(f'legacy-display-{BUILD}.json')
+def select_abi_json(prefix, build_id):
+    """Select the ABI JSON matching the active OS profile's kernelcache_sha256 (iPadOS or iPhone iOS)."""
+    script_dir = Path(__file__).resolve().parent
+    wanted_sha = None
+    profile_env = os.environ.get('UNIXNU_OS_PROFILE', '')
+    if profile_env and Path(profile_env).is_file():
+        wanted_sha = tomllib.loads(Path(profile_env).read_text()).get('kernel', {}).get('prelink', {}).get('kernelcache_sha256')
+    if wanted_sha:
+        for cand in sorted(script_dir.glob(f'{prefix}-{build_id}*.json')):
+            if json.loads(cand.read_text()).get('kernelcache_sha256') == wanted_sha:
+                print(f'Selected {cand.name} for kernelcache_sha256={wanted_sha[:12]}...')
+                return cand
+    return script_dir / f'{prefix}-{build_id}.json'
+
+
+ABI_PATH = select_abi_json('legacy-display', BUILD)
+HID_ABI_PATH = select_abi_json('hid-device', BUILD)
 abi = json.loads(ABI_PATH.read_text())
 BASE = abi.get('base_slots', 168)
 slide = int(abi['collection_slide'], 16)
@@ -492,7 +509,7 @@ hid_obj = OUT / 'NativeHidInput.o'
 compile_cpp(ROOT / 'drivers/ShengHidInput/NativeHidInput.cpp', hid_obj,
             ('-DNATIVE_HID_SOURCE_API=1', '-I', str(hid_inc), '-idirafter', str(sdk_kernel)))
 
-hid_abi = json.loads(Path(__file__).resolve().with_name(f'hid-device-{BUILD}.json').read_text())
+hid_abi = json.loads(HID_ABI_PATH.read_text())
 hid_slots = [(int(t, 16), int(d, 16)) for t, d in hid_abi['slots']]
 hid_pure = {i for i, (t, _) in enumerate(hid_slots) if t == PURE_TARGET}
 hid_bindings = {n: int(v, 16) + slide for n, v in hid_abi['bindings'].items()}
@@ -597,7 +614,7 @@ report_sources = [
     KITS / 'ShengScm.c',
     KITS / 'GpuPowerProbe.cpp',
     ROOT / 'scripts' / ABI_PATH.name,
-    ROOT / f'scripts/hid-device-{BUILD}.json',
+    ROOT / 'scripts' / HID_ABI_PATH.name,
 ]
 (OUT / 'build-report.json').write_text(json.dumps(dict(
     page_size=PAGE_SIZE,
