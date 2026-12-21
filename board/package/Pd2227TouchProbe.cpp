@@ -234,7 +234,9 @@ bool setupStage3(Session &s) {
             return false;
         }
         s.dmaMem = IOBufferMemoryDescriptor::inTaskWithPhysicalMask(
-            kernel_task, kIODirectionInOut | kIOMemoryPhysicallyContiguous, 2 * kDmaBytes, 0xffffffffULL);
+            kernel_task,
+            static_cast<IOOptionBits>(kIODirectionInOut) | static_cast<IOOptionBits>(kIOMemoryPhysicallyContiguous),
+            2 * kDmaBytes, 0xffffffffULL);
         if (!s.dmaMem || s.dmaMem->prepare() != kIOReturnSuccess) {
             native_touch_error = -12;
             return false;

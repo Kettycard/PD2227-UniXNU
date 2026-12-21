@@ -87,7 +87,7 @@
 
 ## 4. 手机当前状态（新会话开始时请注意）
 
-- 截至交接时刻，手机 `boot_a` 中刷的是 **M2 r2**（如需日常开机用 Android，请进 Fastboot 运行 `scripts/restore-lab1-boot.ps1` 刷回 `artifacts/backups/PD2227-Lab1-boot-restore.img`）。
+- 截至交接时刻，手机 `boot_a` 已刷回 **Lab1 5.15.197 内核**（`artifacts/backups/PD2227-Lab1-boot-restore.img`，可正常日常启动 Evolution X 17）。
 - 其他分区（`userdata`、`super`、`vbmeta`、`vendor_boot`、`recovery` 等）均**从未改动**。
 
 ---

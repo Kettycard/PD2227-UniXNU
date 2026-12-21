@@ -523,7 +523,7 @@ compile_c(KITS / 'SynaTcmProtocol.c', OUT / 'SynaTcmProtocol.o')
 compile_cpp(KITS / 'Pd2227TouchProbe.cpp', OUT / 'Pd2227TouchProbe.o',
             ('-I', str(ROOT / 'drivers/QcomGeniSpi'),))
 compile_c(ROOT / 'kits/Sm8550Platform/Sm8550Gcc.c', OUT / 'Sm8550Gcc.o',
-          extra=('-I', str(ROOT / 'kits/Sm8550Platform')))
+          extra=('-I', str(ROOT / 'kits/Sm8550Platform'), '-I', str(ROOT / '.cache/xnu-work/iokit')))
 
 archive = OUT / 'libNativeLegacyDisplay.late.a'
 archive.unlink(missing_ok=True)
