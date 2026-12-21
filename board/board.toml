@@ -103,6 +103,21 @@ ramdisk_max_bytes = 96468992
 ["adt"."defaults"."u32"]
 "sleep-disabled" = 1
 "vmm-present" = 1
+"kern.maxvnodes" = 32768
+
+["adt"."chosen"."u32"]
+# SM8550 无 Apple CTRR 硬件锁：必须显式告知 XNU 避免 bsd_init -> sdt_init 触发 _unsafe_kernel_text_initialized 断言
+"kernel-ctrr-to-be-enabled" = 0
+
+["adt"."buttons"."string"]
+"compatible" = "buttons"
+"device_type" = "buttons"
+
+["adt"."buttons"."strings"]
+"button-names" = ["hold", "voldown", "volup"]
+
+["adt"."buttons"."u32"]
+"home-button-type" = 2
 
 # M2 阶段尚未引入 legacy display 驱动（build-gop-legacy-display-27.py），暂挂起 24A446 prelink regression_policy
 # （仅允许 0xfffffe000ad94128 这 1 个原内核地址 stub，待 M3 接入显示驱动后恢复策略检查）

@@ -4,3 +4,4 @@ d6e7439d88c457ca96866db604f9dfe38c9e085a42bb29c8a6c241f21eb7aba3  m1-uefi/PD2227
 8c3626ebf846700a695704915ab7aaa6fd7b7a9f2832432deae9c8907badc3cc  backups/PD2227-Lab1-boot-restore.img
 99e31773a7178c106e55d323e206eba9e0bcc0dfa6fb007f1553d67f75105f17  m2-kernel/kernel.macho
 5091d9cb60f4e9334b8cb732f0b66579477c6d4e855b69bc23403e92790babda  m2-kernel/PD2227-UniXNU-M2-XNU-boot-avb.img
+f5add4d013177e9a9c8ec2bb27984e82814b662a341f6d587d7d9ace315c7992  m2-kernel/PD2227-UniXNU-M2-XNU-r2-boot-avb.img
