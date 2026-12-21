@@ -537,4 +537,46 @@ objects = [
     OUT / 'Sm8550Gcc.o',
 ]
 run(['xcrun', 'ar', 'rcs', archive, *objects])
+
+
+def source_name(path):
+    try:
+        return str(path.relative_to(ROOT))
+    except ValueError:
+        return str(path)
+
+
+report_sources = [
+    ROOT / 'drivers/GopFramebuffer/NativeLegacyDisplay.cpp',
+    ROOT / 'drivers/GopFramebuffer/NativeGOPPresenter.cpp',
+    ROOT / 'drivers/AppleKeyStoreState/NativeKeyStoreEvents.cpp',
+    ROOT / 'drivers/ShengHidInput/NativeHidInput.cpp',
+    ROOT / 'drivers/QcomGeniSpi/GeniSpi.c',
+    ROOT / 'kits/Sm8550Platform/Sm8550Gcc.c',
+    KITS / 'LegacyDisplayProbe.cpp',
+    KITS / 'LegacyDisplaySupport27.c',
+    KITS / 'KeyStoreProbe.cpp',
+    KITS / 'HidInputProbe.cpp',
+    KITS / 'ButtonProbe.cpp',
+    KITS / 'Pd2227TouchBoard.h',
+    KITS / 'SynaTcmProtocol.h',
+    KITS / 'SynaTcmProtocol.c',
+    KITS / 'Pd2227TouchProbe.cpp',
+    ROOT / 'scripts' / ABI_PATH.name,
+    ROOT / f'scripts/hid-device-{BUILD}.json',
+]
+(OUT / 'build-report.json').write_text(json.dumps(dict(
+    page_size=PAGE_SIZE,
+    source_sha256={source_name(p): sha(p) for p in report_sources},
+    generated_abi_sha256=sha(OUT / 'OriginalLegacyFramebufferABI.h'),
+    kernelcache_sha256=abi['kernelcache_sha256'],
+    compiled_object_sha256=sha(obj),
+    archive_sha256=sha(archive),
+    bindings={n: hex(v) for n, v in bindings.items()},
+    virtual_entries=len(slots),
+    owned_entries=owned,
+    inherited_native_entries=native,
+    original_bindings='fixed-collection-addresses',
+    original_instructions_modified=False,
+), indent=2) + '\n')
 print(f'PASS: Built PD2227 M3a display+keystore+hid+buttons+synaptics-touch archive ({len(objects)} objects)')
