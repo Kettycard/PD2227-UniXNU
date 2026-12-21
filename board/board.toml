@@ -151,3 +151,8 @@ ramdisk_max_bytes = 96468992
 
 ["adt"."buttons"."u32"]
 "home-button-type" = 2
+
+# M3a 阶段尚未引入全部 sheng/source-storage 内核补丁，原内核 0xfffffe000ad94128 在 5 个 kext 中各产生 1 个 stub
+# （与 M2 及上游同类机 vermeer 一致；IOMobileFramebufferLegacy 与 IOHIDDevice required_original_branches 已全部通过）
+["os_overrides"."ipados-27.0.1-24A446"]
+"remove" = ["kernel.prelink.regression_policy"]
