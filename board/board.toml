@@ -62,7 +62,7 @@
 "title" = "Boot PD2227"
 "dram_size" = "0x80000000"
 "panic_screen" = true
-"kernel_args" = ["-v", "serial=3", "debug=0x14e", "kt_fixed_zones=120", "-no_slto_panic", "use_contiguous_hint=0", "log=1", "smp=1"]
+"kernel_args" = ["-v", "debug=0x14e", "kt_fixed_zones=120", "-no_slto_panic", "use_contiguous_hint=0", "log=1", "smp=1"]
 
 ["bootimg"]
 "dtb" = "/root/pd2227-unixnu/stock-extracted/pd2227-uefi.dtb"
