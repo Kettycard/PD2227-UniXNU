@@ -421,6 +421,11 @@ __attribute__((weak, visibility("hidden"))) volatile uint32_t sheng_led_mode = 0
 __attribute__((weak, visibility("hidden"))) volatile int32_t sheng_power_policy_stats[4] = {0};
 __attribute__((weak, visibility("hidden"))) int boot_latency_enabled(void) {return 0;}
 __attribute__((weak, visibility("hidden"))) void boot_latency_record(uint32_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t) {}
+__attribute__((weak, visibility("hidden"))) uint32_t ml_outside_memory_pages = 0;
+__attribute__((weak, visibility("hidden"))) volatile uint32_t sheng_thermal_pressure_level = 0;
+__attribute__((weak, visibility("hidden"))) bool sheng_thermal_boost_snapshot(void *) {return false;}
+__attribute__((weak, visibility("hidden"))) void sheng_sched_note_gpu_client_thread(void) {}
+__attribute__((weak, visibility("hidden"))) int boot_log_export_put(uint32_t, uint32_t, uint32_t, const void *, uint32_t) {return 0;}
 // Weak hidden stubs for optional DPU/GPU weak_import hooks
 __attribute__((weak, visibility("hidden"))) int sheng_dpu_vblank_register(void (*)(void *), void *) {return -1;}
 __attribute__((weak, visibility("hidden"))) void sheng_dpu_vblank_arm(bool) {}
