@@ -374,20 +374,18 @@ extern "C" OSObject *native_legacy_default_surface_create(OSObject *root,uint32_
 extern "C" uint64_t native_legacy_surface_allocation(OSObject *surface) {
     IOMemoryDescriptor *memory=native_legacy_surface_descriptor(surface);return memory?memory->getLength():0;
 }
-extern "C" {char boot_progress_ext[8][48];}
+extern "C" {char boot_progress_ext[8][48]; char boot_progress_ext_wide[2][112];}
 extern "C" int boot_progress_prepare_scanout(void) {return 1;}
 extern "C" void boot_progress_cancel_scanout(void) {}
 extern "C" void boot_progress_stage(const char *) {}
 extern "C" int boot_progress_pulse_anchor(uintptr_t,uint64_t,unsigned,unsigned,unsigned) {return 0;}
-// Weak hidden stubs for optional board probes not yet enabled in M3a (overridden once M3b/M3c drivers link in;
+// Weak hidden stubs for optional board probes not yet enabled in M3b (overridden when strong definitions link in;
 // keeps LC_DYLD_CHAINED_FIXUPS imports == 0 on arm64e static kernel links).
 extern "C" {
 __attribute__((weak, visibility("hidden"))) void sheng_cpufreq_probe(void) {}
 __attribute__((weak, visibility("hidden"))) void sheng_thermal_probe(void) {}
 __attribute__((weak, visibility("hidden"))) void sheng_thermal_level_probe(void) {}
 __attribute__((weak, visibility("hidden"))) void sheng_board_clock_probe(void) {}
-__attribute__((weak, visibility("hidden"))) void sheng_gpu_pool_probe(void) {}
-__attribute__((weak, visibility("hidden"))) void sheng_gpu_power_probe(void) {}
 __attribute__((weak, visibility("hidden"))) void sheng_video_probe(void) {}
 __attribute__((weak, visibility("hidden"))) void sheng_camera_probe(void) {}
 __attribute__((weak, visibility("hidden"))) void sheng_wifi_probe(void) {}
@@ -411,8 +409,19 @@ __attribute__((weak, visibility("hidden"))) void *sheng_external_display_allocat
 __attribute__((weak, visibility("hidden"))) int boot_kthread_report_nth(const char *, unsigned, char *, unsigned, char *, unsigned) {return -1;}
 __attribute__((weak, visibility("hidden"))) void *native_hid_power_key_allocate(void) {return nullptr;}
 __attribute__((weak, visibility("hidden"))) volatile uint32_t native_keyboard_lid_closed = 0;
-// Weak hidden stubs for NativeLegacyDisplay.cpp GPU/DPU/UFS weak_import hooks (overridden in M3b/M3c)
-__attribute__((weak, visibility("hidden"))) void sheng_gpu_note_display_wait(void) {}
+__attribute__((weak, visibility("hidden"))) volatile int32_t native_keyboard_hid_stats[6] = {0};
+__attribute__((weak, visibility("hidden"))) volatile uint32_t native_thermal_info[9] = {0};
+__attribute__((weak, visibility("hidden"))) volatile int32_t native_thermal_now[8] = {0};
+__attribute__((weak, visibility("hidden"))) volatile uint32_t sheng_bright_save = 0;
+__attribute__((weak, visibility("hidden"))) volatile uint32_t sheng_power_mode = 0;
+__attribute__((weak, visibility("hidden"))) volatile uint32_t sheng_pm_settings_mask = 0;
+__attribute__((weak, visibility("hidden"))) volatile uint32_t sheng_charge_limit_pct = 0;
+__attribute__((weak, visibility("hidden"))) volatile uint32_t sheng_kb_backlight_level = 0;
+__attribute__((weak, visibility("hidden"))) volatile uint32_t sheng_led_mode = 0;
+__attribute__((weak, visibility("hidden"))) volatile int32_t sheng_power_policy_stats[4] = {0};
+__attribute__((weak, visibility("hidden"))) int boot_latency_enabled(void) {return 0;}
+__attribute__((weak, visibility("hidden"))) void boot_latency_record(uint32_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t) {}
+// Weak hidden stubs for optional DPU/GPU weak_import hooks
 __attribute__((weak, visibility("hidden"))) int sheng_dpu_vblank_register(void (*)(void *), void *) {return -1;}
 __attribute__((weak, visibility("hidden"))) void sheng_dpu_vblank_arm(bool) {}
 __attribute__((weak, visibility("hidden"))) uint64_t sheng_dpu_vblank_last_abs(void) {return 0;}
@@ -535,6 +544,11 @@ compile_cpp(KITS / 'Pd2227TouchProbe.cpp', OUT / 'Pd2227TouchProbe.o',
             ('-I', str(ROOT / 'drivers/QcomGeniSpi'),))
 compile_c(ROOT / 'kits/Sm8550Platform/Sm8550Gcc.c', OUT / 'Sm8550Gcc.o',
           extra=('-I', str(ROOT / 'kits/Sm8550Platform'), '-I', str(ROOT / '.cache/xnu-work/iokit')))
+compile_cpp(KITS / 'GpuMemoryPool.cpp', OUT / 'GpuMemoryPool.o')
+compile_c(KITS / 'ShengScm.c', OUT / 'ShengScm.o')
+compile_cpp(KITS / 'GpuPowerProbe.cpp', OUT / 'GpuPowerProbe.o',
+            tuple(x for d in ('drivers/Adreno740', 'kits/ArmSmmu4K', 'kits/AdrenoFirmware',
+                              'kits/AdrenoPM4', 'kits/Sm8550Platform') for x in ('-I', str(ROOT / d))))
 
 archive = OUT / 'libNativeLegacyDisplay.late.a'
 archive.unlink(missing_ok=True)
@@ -546,6 +560,7 @@ objects = [
     hid_late, OUT / 'hid-bindings.o', OUT / 'hid-addresses.o', OUT / 'HidInputProbe.o',
     OUT / 'ButtonProbe.o', OUT / 'GeniSpi.o', OUT / 'SynaTcmProtocol.o', OUT / 'Pd2227TouchProbe.o',
     OUT / 'Sm8550Gcc.o',
+    OUT / 'GpuMemoryPool.o', OUT / 'ShengScm.o', OUT / 'GpuPowerProbe.o',
 ]
 run(['xcrun', 'ar', 'rcs', archive, *objects])
 
@@ -573,6 +588,9 @@ report_sources = [
     KITS / 'SynaTcmProtocol.h',
     KITS / 'SynaTcmProtocol.c',
     KITS / 'Pd2227TouchProbe.cpp',
+    KITS / 'GpuMemoryPool.cpp',
+    KITS / 'ShengScm.c',
+    KITS / 'GpuPowerProbe.cpp',
     ROOT / 'scripts' / ABI_PATH.name,
     ROOT / f'scripts/hid-device-{BUILD}.json',
 ]
@@ -590,4 +608,4 @@ report_sources = [
     original_bindings='fixed-collection-addresses',
     original_instructions_modified=False,
 ), indent=2) + '\n')
-print(f'PASS: Built PD2227 M3a display+keystore+hid+buttons+synaptics-touch archive ({len(objects)} objects)')
+print(f'PASS: Built PD2227 M3b display+keystore+hid+buttons+synaptics-touch+adreno740-probe archive ({len(objects)} objects)')

@@ -4,7 +4,9 @@ artifacts/**/*.fd
 artifacts/**/*.macho
 artifacts/**/*.zip
 artifacts/**/*.ipsw
+artifacts/**/*.bin
 artifacts/**/logs/
+board/.cache/
 __pycache__/
 *.pyc
 .DS_Store

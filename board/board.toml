@@ -19,6 +19,16 @@
   "component:ArmDTPlatform",
   "component:ArmCpu",
   "build-libpthread-kernel.py",
+  "build-pd2227-source-storage.py",
+  "component:RamBlock",
+  "fetch-sheng-dts.py",
+  "fetch-adreno-inputs.py",
+  "prepare-pd2227-gmu.py",
+  "prepare-pd2227-gpu-smmu.py",
+  "prepare-pd2227-gmu-votes.py",
+  "component:Adreno740",
+  "build-pd2227-adreno740-kits.py",
+  "build-adreno740-accelerator.py",
   "component:AppleKeyStoreState",
   "build-pd2227-display-27.py",
   "build-fileset-release-reference.py --tree . --lto",
@@ -62,6 +72,7 @@
 ["payload"]
 "volume" = "PD2227ESP"
 "size_mib" = 176
+"root_policies" = "{tree}/build/sheng-source-storage/root-policies.bin"
 "loader" = "firmware"
 "title" = "Boot PD2227"
 "dram_size" = "0x80000000"
@@ -72,6 +83,9 @@
   "kt_fixed_zones=120",
   "-no_slto_panic",
   "use_contiguous_hint=0",
+  "native-source-storage=1",
+  "native-ufs-root=1",
+  "native-ufs-probe-only=1",
   "offline-mobile-graphics-load=1",
   "offline-mobile-graphics-client=1",
   "offline-legacy-register=1",
@@ -89,7 +103,9 @@
   "offline-hid-home=1",
   "touch=3",
   "buttons=1",
-  "log=1",
+  "gpu-power=9",
+  "gpu-metal=1",
+  "gpu-dcvs=1",
   "smp=1",
 ]
 
@@ -118,8 +134,14 @@ ramdisk_max_bytes = 96468992
   "ArmCpu",
   "XnuPrelink",
   "DarwinBoot",
+  "ShengUfs",
+  "VirtioMmioBlock",
+  "VerifiedRoot",
+  "RamBlock",
   "GopFramebuffer",
   "AppleKeyStoreState",
+  "Adreno740",
+  "AdrenoMetal",
   "Sm8550Platform",
   "QcomGeniSpi",
   "ShengHidInput",

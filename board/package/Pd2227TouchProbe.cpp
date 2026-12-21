@@ -146,14 +146,6 @@ void publishContacts(const Session &s, unsigned count, const struct syna_tcm_con
     }
 }
 
-bool waitClockUnHalt(uintptr_t base, uint32_t reg) {
-    for (unsigned i = 0; i < 200; ++i) {
-        if ((rd32(base, reg & 0xfffu) & PD2227_TB_CBCR_CLK_OFF) == 0u) return true;
-        IODelay(50);
-    }
-    return false;
-}
-
 bool setupStage1And2(Session &s, unsigned stageReq) {
     native_touch_step = 1;
     if (!mapRegion(PD2227_TB_GCC_BASE + 0x0000, 0x1000, s.gccLow) ||
@@ -178,14 +170,38 @@ bool setupStage1And2(Session &s, unsigned stageReq) {
     if (stageReq < 2) return false;
 
     native_touch_step = 2;
+    // Vote GPLL0 first (feeds QUP1 SE6 DFS levels) and wait for PLL lock (bit 31)
+    uint32_t gpllVote = rd32(s.gccVote.va, PD2227_TB_GCC_GPLL0_ENABLE & 0xfffu);
+    wr32(s.gccVote.va, PD2227_TB_GCC_GPLL0_ENABLE & 0xfffu, gpllVote | 1u);
+    for (unsigned i = 0; i < 10000 && !(rd32(s.gccLow.va, PD2227_TB_GCC_GPLL0_MODE) & (1u << 31)); ++i) {
+        IODelay(10);
+    }
+    uint32_t gpllMode = rd32(s.gccLow.va, PD2227_TB_GCC_GPLL0_MODE);
+
     // Vote QUP1 wrapper + SE6 clocks
     wr32(s.gccVote.va, PD2227_TB_GCC_VOTE_ENABLE & 0xfffu, vote | PD2227_TB_VOTE_ALL);
-    if (!waitClockUnHalt(s.gccHalt.va, PD2227_TB_HALT_M_AHB) ||
-        !waitClockUnHalt(s.gccHalt.va, PD2227_TB_HALT_S_AHB) ||
-        !waitClockUnHalt(s.gccHalt.va, PD2227_TB_HALT_CORE) ||
-        !waitClockUnHalt(s.gccHalt.va, PD2227_TB_HALT_CORE_2X) ||
-        !waitClockUnHalt(s.gccS6.va, PD2227_TB_HALT_S6)) {
-        IOLog("Pd2227Touch: clock unhalt timeout\n");
+    // Branches with hardware clock gating (HW_CTL, bit 1) keep CLK_OFF set while idle and wake on access.
+    auto branchReady = [](uint32_t cbcr) {
+        return ((cbcr & PD2227_TB_CBCR_CLK_OFF) == 0u) || ((cbcr & 2u) != 0u);
+    };
+    bool clocksOk = false;
+    uint32_t hMAhb = 0, hSAhb = 0, hCore = 0, hCore2x = 0, hS6 = 0;
+    for (unsigned i = 0; i < 2000 && !clocksOk; ++i) {
+        hMAhb = rd32(s.gccHalt.va, PD2227_TB_HALT_M_AHB & 0xfffu);
+        hSAhb = rd32(s.gccHalt.va, PD2227_TB_HALT_S_AHB & 0xfffu);
+        hCore = rd32(s.gccHalt.va, PD2227_TB_HALT_CORE & 0xfffu);
+        hCore2x = rd32(s.gccHalt.va, PD2227_TB_HALT_CORE_2X & 0xfffu);
+        hS6 = rd32(s.gccS6.va, PD2227_TB_HALT_S6 & 0xfffu);
+        clocksOk = branchReady(hMAhb) && branchReady(hSAhb) &&
+                   ((hCore & PD2227_TB_CBCR_CLK_OFF) == 0u) &&
+                   ((hCore2x & PD2227_TB_CBCR_CLK_OFF) == 0u) &&
+                   ((hS6 & PD2227_TB_CBCR_CLK_OFF) == 0u);
+        if (!clocksOk) IODelay(10);
+    }
+    if (!clocksOk) {
+        IOLog("Pd2227Touch: clock unhalt timeout gpll=%08x v=%08x m=%08x s=%08x c=%08x c2=%08x s6=%08x\n",
+              gpllMode, rd32(s.gccVote.va, PD2227_TB_GCC_VOTE_ENABLE & 0xfffu),
+              hMAhb, hSAhb, hCore, hCore2x, hS6);
         native_touch_error = -110;
         return false;
     }
@@ -236,7 +252,7 @@ bool setupStage3(Session &s) {
         s.dmaMem = IOBufferMemoryDescriptor::inTaskWithPhysicalMask(
             kernel_task,
             static_cast<IOOptionBits>(kIODirectionInOut) | static_cast<IOOptionBits>(kIOMemoryPhysicallyContiguous),
-            2 * kDmaBytes, 0xffffffffULL);
+            2 * kDmaBytes, 0xfffffff000ULL);
         if (!s.dmaMem || s.dmaMem->prepare() != kIOReturnSuccess) {
             native_touch_error = -12;
             return false;
