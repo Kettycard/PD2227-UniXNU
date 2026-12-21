@@ -1,8 +1,10 @@
 # Large binary artifacts & build outputs (tracked by SHA256SUMS.txt only)
 artifacts/**/*.img
 artifacts/**/*.fd
+artifacts/**/*.macho
 artifacts/**/*.zip
 artifacts/**/*.ipsw
+artifacts/**/logs/
 __pycache__/
 *.pyc
 .DS_Store
