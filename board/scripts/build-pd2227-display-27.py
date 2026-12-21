@@ -335,6 +335,7 @@ support.write_text('''// SPDX-License-Identifier: BSD-2-Clause-Patent
 #include <IOKit/IOMemoryDescriptor.h>
 #include <libkern/c++/OSDictionary.h>
 #include <libkern/c++/OSNumber.h>
+#include <sys/types.h>
 extern "C" IOMemoryDescriptor *native_legacy_surface_descriptor(OSObject *);
 extern "C" OSObject *native_legacy_surface_create(OSObject *,void *,OSDictionary *);
 extern "C" IOReturn native_legacy_surface_allocate(OSObject *);
@@ -432,6 +433,16 @@ __attribute__((weak, visibility("hidden"))) void sheng_display_standby_notify(bo
 __attribute__((weak, visibility("hidden"))) void sheng_display_standby_wait_awake(void) {}
 __attribute__((weak, visibility("hidden"))) uint32_t native_ufs_dpu_map(unsigned, const uint64_t *, unsigned) {return 0;}
 __attribute__((weak, visibility("hidden"))) volatile uint32_t native_ufs_dpu_state = 0;
+__attribute__((weak, visibility("hidden"))) int native_gpu_trace_enabled(void) {return 0;}
+__attribute__((weak, visibility("hidden"))) void native_gpu_trace_record(uint32_t, uint32_t, const uint64_t *, uint32_t) {}
+__attribute__((weak, visibility("hidden"))) volatile dev_t native_owner_data_device = 0;
+__attribute__((weak, visibility("hidden"))) volatile int native_owner_data_stage = 0;
+__attribute__((weak, visibility("hidden"))) volatile int native_owner_data_status = 0;
+__attribute__((weak, visibility("hidden"))) int native_dpu_register_backend(const void *) {return -1;}
+__attribute__((weak, visibility("hidden"))) void native_dpu_unregister_backend(const void *) {}
+__attribute__((weak, visibility("hidden"))) const void *native_dpu_active_backend(void) {return nullptr;}
+__attribute__((weak, visibility("hidden"))) bool native_dpu_scanout_busy(uint64_t) {return false;}
+__attribute__((weak, visibility("hidden"))) void native_dpu_scanout_released(void) {}
 }
 ''')
 compile_cpp(support, OUT / 'LegacyDisplaySupport27.o')
