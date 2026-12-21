@@ -1,17 +1,17 @@
 {
-  "kernelcache_sha256": "71d3232aff357cf0e26d7252230cbcbc366b1f48d902de3d7fa5c13feea6f243",
+  "kernelcache_sha256": "349c4692a6a85df0d396681f28d2d48dc04b95c6d60df0f94d84501e3d0c57e3",
   "addresses": "original kernelcache VAs; add the prelink collection slide for the linked kernel",
   "classes": {
     "IOMobileFramebufferLegacy": {
       "bundle": "com.apple.iokit.IOMobileGraphicsFamily",
       "size": "0x1dd8",
-      "vtable": "0xfffffff0081ad930",
+      "vtable": "0xfffffe0008333ed0",
       "slots": 379,
       "base_slots": 168,
-      "meta_class": "0xfffffff00b4a64f8",
-      "constructor": "0xfffffff009e9b5b4",
-      "destructor": "0xfffffff009e9b5ac",
-      "pure_virtual": "0xfffffff00b01e98c",
+      "meta_class": "0xfffffe000b980eb8",
+      "constructor": "0xfffffe000a186f34",
+      "destructor": "0xfffffe000a186f2c",
+      "pure_virtual": "0xfffffe000b43aad8",
       "slot": {
         "isMainDisplay": 186,
         "getDotPitch": 190,
@@ -44,8 +44,8 @@
         "display_height": "0x1bf4"
       },
       "function": {
-        "vsync_notify": "0xfffffff009ea5414",
-        "set_refresh_properties": "0xfffffff009ea95e8"
+        "vsync_notify": "0xfffffe000a190d94",
+        "set_refresh_properties": "0xfffffe000a194f68"
       }
     },
     "IOMFBSwapIORequest": {
@@ -67,24 +67,24 @@
     "IOSurface": {
       "bundle": "com.apple.iokit.IOSurface",
       "function": {
-        "descriptor": "0xfffffff00a011dd4",
-        "width": "0xfffffff00a011ed8",
-        "height": "0xfffffff00a011ee4",
-        "stride": "0xfffffff00a011efc",
-        "allocation": "0xfffffff00a00ed18",
-        "format": "0xfffffff00a011ec0",
-        "planes": "0xfffffff00a011f2c"
+        "descriptor": "0xfffffe000a332b04",
+        "width": "0xfffffe000a332c08",
+        "height": "0xfffffe000a332c14",
+        "stride": "0xfffffe000a332c2c",
+        "allocation": "0xfffffe000a32fa48",
+        "format": "0xfffffe000a332bf0",
+        "planes": "0xfffffe000a332c5c"
       }
     },
     "IOHIDDevice": {
       "bundle": "com.apple.iokit.IOHIDFamily",
       "size": "0xd0",
-      "vtable": "0xfffffff00818dfe0",
+      "vtable": "0xfffffe0008314580",
       "slots": 207,
       "base_slots": 168,
-      "meta_class": "0xfffffff00b49e020",
-      "constructor": "0xfffffff009dc7eb4",
-      "destructor": "0xfffffff009dc7eec"
+      "meta_class": "0xfffffe000b9789e0",
+      "constructor": "0xfffffe000a0b3834",
+      "destructor": "0xfffffe000a0b386c"
     }
   }
 }

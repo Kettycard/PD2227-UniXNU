@@ -187,11 +187,11 @@ ramdisk_max_bytes = 96468992
 "config_fragments" = ["arch:configs/common.config", "os:configs/ios.config"]
 
 ["os_overrides"."ios-27.0.1-24A446"."adt"."product"."string"]
-"model" = "D84AP"
+"model" = "V54AP"
 "artwork-display-gamut" = "P3"
 
 ["os_overrides"."ios-27.0.1-24A446"."payload"."adt"]
-"chip_id" = "8130"
+"chip_id" = "8150"
 
 ["os_overrides"."ios-27.0.1-24A446"]
 "remove" = ["kernel.prelink.regression_policy"]

@@ -2,8 +2,8 @@
 "name" = "ios-27.0.1-24A446"
 "arch" = "arm64e"
 "darwin" = "25.5.0"
-# Real iPhone 15 Pro Max (iPhone16,2 / D84AP / A17 Pro — arm64e without SME) running iOS 27.0.1 (24A446).
-# Shares the exact Darwin 26 (24A446) syscall/KPI/shared-region patchset on top of xnu-12377.121.6.
+# Real iPhone 17 Pro Max (iPhone18,2 / V54AP / A19 Pro, 12 GiB RAM, 0xfffffe0007004000 base with 1589 KiB __DATA_CONST headroom)
+# running iOS 27.0.1 (24A446). Shares the exact Darwin 26 (24A446) syscall/KPI/shared-region patchset on top of xnu-12377.121.6.
 "xnu_version" = "12377.121.6"
 "xnu_revision" = "ac9718fb1af618d5ce8678d0dc6e8a58f252216f"
 "driverkit_tag" = "xnu-12377.121.6"
@@ -12,13 +12,13 @@
 "abi" = []
 
 ["ipsw"]
-"url" = "https://updates.cdn-apple.com/2026FallFCS/531d0d56-6e43-4fb9-b4ee-abb5aab5c04f/iPhone16,2_27.0.1_24A446_Restore.ipsw"
-"product" = "iPhone16,2"
+"url" = "https://updates.cdn-apple.com/2026FallFCS/3b7299da-a6a5-4bf6-82db-cd37f8c2d160/iPhone18,2_27.0.1_24A446_Restore.ipsw"
+"product" = "iPhone18,2"
 "version" = "27.0.1"
 "build" = "24A446"
-"device_class" = "d84ap"
-"chip_id" = 33072
-"board_id" = 6
+"device_class" = "v54ap"
+"chip_id" = 33104
+"board_id" = 14
 "fetch" = ["KernelCache", "DeviceTree", "StaticTrustCache", "Cryptex1,SystemTrustCache"]
 
 ["kernel"]
@@ -26,10 +26,10 @@
 ["kernel"."prelink"]
 "tool" = "kits/XnuPrelink/emit_prelink.py"
 "kernel" = "build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837/mach.development.bcm2837.unstripped.noctf"
-"kernelcache_sha256" = "71d3232aff357cf0e26d7252230cbcbc366b1f48d902de3d7fa5c13feea6f243"
+"kernelcache_sha256" = "349c4692a6a85df0d396681f28d2d48dc04b95c6d60df0f94d84501e3d0c57e3"
 "slide" = "-0x1000000"
 # Exact-bytes match to iPad17,3 24A446 AMFI _initializeAppleMobileFileIntegrity wrapper inside com.apple.driver.AppleMobileFileIntegrity.
-"early_security_init" = "com.apple.driver.AppleMobileFileIntegrity=0xfffffff009158e2c"
+"early_security_init" = "com.apple.driver.AppleMobileFileIntegrity=0xfffffe00092329cc"
 "extra_args" = ["--fileset-reference", "build/xnu/fileset-reference/mach.release.bcm2837.unstripped.noctf", "--allow-missing"]
 # All 30 matching iOS 27 roots (IOHIDEventDriver is built directly into com.apple.iokit.IOHIDFamily on iPhone16,2).
 "roots" = [
@@ -70,9 +70,9 @@
 ["adt"."root"]
 
 ["adt"."root"."string"]
-"model" = "iPhone16,2"
-"target-type" = "D84"
-"compatible" = "D84AP"
+"model" = "iPhone18,2"
+"target-type" = "V54"
+"compatible" = "V54AP"
 
 ["adt"."chosen"]
 
@@ -81,7 +81,7 @@
 "crypto-hash-method" = "sha2-384"
 
 ["adt"."chosen"."u32"]
-"board-id" = 6
+"board-id" = 14
 "security-domain" = 1
 "certificate-production-status" = 0
 "effective-production-status-ap" = 0

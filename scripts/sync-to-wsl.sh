@@ -15,9 +15,9 @@ cp "$REPO_ROOT/uefi/Resources/Configs/pd2227.toml" "$WSL_ROOT/uefi-sheng/Resourc
 # Inject custom PD2227 OS profiles (e.g. real iPhone ios-27.0.1-24A446) and XnuPrelink fixtures
 if [ -d "$REPO_ROOT/os-profiles/ios-27.0.1-24A446" ]; then
   rsync -a --delete "$REPO_ROOT/os-profiles/ios-27.0.1-24A446/" "$WSL_ROOT/UniXNU/profiles/os/ios-27.0.1-24A446/"
-  if [ -f "$REPO_ROOT/os-profiles/ios-27.0.1-24A446/fileset-24A446-iphone16_2-symbols.json" ]; then
-    cp "$REPO_ROOT/os-profiles/ios-27.0.1-24A446/fileset-24A446-iphone16_2-symbols.json" \
-       "$WSL_ROOT/UniXNU/kits/XnuPrelink/fixtures/fileset-24A446-iphone16_2-symbols.json"
-  fi
+  rm -f "$WSL_ROOT/UniXNU/kits/XnuPrelink/fixtures/fileset-24A446-iphone"*"-symbols.json"
+  for fx in "$REPO_ROOT/os-profiles/ios-27.0.1-24A446"/fileset-*-symbols.json; do
+    [ -f "$fx" ] && cp "$fx" "$WSL_ROOT/UniXNU/kits/XnuPrelink/fixtures/"
+  done
 fi
 echo "Synced PD2227 board, UEFI package, and ios-27.0.1-24A446 profile into $WSL_ROOT"

@@ -83,10 +83,9 @@ jobs:
           if [ -d pd2227-repo/os-profiles/ios-27.0.1-24A446 ]; then
             mkdir -p UniXNU/profiles/os/ios-27.0.1-24A446
             cp -R pd2227-repo/os-profiles/ios-27.0.1-24A446/* UniXNU/profiles/os/ios-27.0.1-24A446/
-            if [ -f pd2227-repo/os-profiles/ios-27.0.1-24A446/fileset-24A446-iphone16_2-symbols.json ]; then
-              cp pd2227-repo/os-profiles/ios-27.0.1-24A446/fileset-24A446-iphone16_2-symbols.json \
-                 UniXNU/kits/XnuPrelink/fixtures/fileset-24A446-iphone16_2-symbols.json
-            fi
+            for fx in pd2227-repo/os-profiles/ios-27.0.1-24A446/fileset-*-symbols.json; do
+              [ -f "$fx" ] && cp "$fx" UniXNU/kits/XnuPrelink/fixtures/
+            done
           fi
 
       - name: Configure and fetch UniXNU dependencies
