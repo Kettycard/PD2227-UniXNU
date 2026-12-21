@@ -7,3 +7,5 @@ d6e7439d88c457ca96866db604f9dfe38c9e085a42bb29c8a6c241f21eb7aba3  m1-uefi/PD2227
 f5add4d013177e9a9c8ec2bb27984e82814b662a341f6d587d7d9ace315c7992  m2-kernel/PD2227-UniXNU-M2-XNU-r2-boot-avb.img
 51ded7216b64679f5a10d272609aaa64665e54eba0c78a835a5ada692b61a588  m2-kernel/kernel-r3.macho
 90cc541d3fa66417a95d2324518b98b49dc9b7bc5cf6fedea385561689c77a30  m2-kernel/PD2227-UniXNU-M2-XNU-r3-boot-avb.img
+b04f9b938032b7c460cfe5d638d0cf5747316d84bbac3b1b8507810618ab9cf7  m3a-kernel/kernel.macho
+c51dc608973cccd0b9b2eb5e39754477dc698431f33b36f45cd71094bed4c70  m3a-kernel/PD2227-UniXNU-M3a-XNU-boot-avb.img
