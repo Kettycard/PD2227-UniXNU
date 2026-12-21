@@ -16,6 +16,7 @@ from pathlib import Path
 import shutil
 import struct
 import subprocess
+import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -65,10 +66,16 @@ def main():
 
     policies = args.policy_dir or (tree / f'build/verified-root-{build_id}')
     if not args.policy_dir and not policies.is_dir():
-        shipped = sorted(tree.glob(f'scripts/policies/*{build_id}'))
-        if len(shipped) != 1:
-            parser.error(f'no policy directory for {build_id}: expected scripts/policies/*{build_id}')
-        policies = shipped[0]
+        profile_env = os.environ.get('UNIXNU_OS_PROFILE', '')
+        profile_name = tomllib.loads(Path(profile_env).read_text()).get('os', {}).get('name', '') if (profile_env and Path(profile_env).is_file()) else ''
+        exact = tree / 'scripts/policies' / profile_name if profile_name else None
+        if exact and exact.is_dir():
+            policies = exact
+        else:
+            shipped = sorted(tree.glob(f'scripts/policies/*{build_id}'))
+            if len(shipped) != 1:
+                parser.error(f'no unique policy directory for {build_id}: found {shipped}')
+            policies = shipped[0]
     policies = policies.resolve()
 
     package_dirs = [tree / 'kits/pd2227', device / 'package', tree / 'package']

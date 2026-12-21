@@ -134,5 +134,14 @@ commit = "1f4f5265b319111142f1bf3a27d4484ef5a98314"
 [userdata]
 windows = [{ name = "OS", component = "OS" }, { name = "SystemOS", component = "Cryptex1,SystemOS", optional = true }]
 
-# NOTE: [root] os_volume_uuid/os_image_sha256 & systemos_volume_uuid/systemos_image_sha256 will be
-# populated in M4 once iPhone16,2 24A446 OS + Cryptex1,SystemOS DMGs are unpacked for the unixnu partition.
+# Bring-up placeholder policy records matching scripts/policies/ios-27.0.1-24A446 (24A446) so
+# CONFIG_XNU_OWNER_BOOT_MANIFEST=y and XnuPrelink compile end-to-end before M4 unpacks the
+# iPhone16,2 043-68880-664.dmg.aea (OS) and 043-69744-711.dmg.aea (Cryptex1,SystemOS) images.
+[root]
+os_volume_uuid = "2F8E6EED-68D5-4261-B8A3-12571BAA2DD4"
+os_image_sha256 = "8a12cdad43f8f0d33dadcf01a800a560222baf40c05f71374c460ba57ba3a739"
+systemos_volume_uuid = "F914C62A-AD00-47C6-8281-5746291C339A"
+systemos_image_sha256 = "d5b4873d35c85f96eaafaa31c59602b485afe33b5067eff1af67ba31204cdb4a"
+
+[payload.adt]
+root_match_volume_uuid = "2F8E6EED-68D5-4261-B8A3-12571BAA2DD4"
