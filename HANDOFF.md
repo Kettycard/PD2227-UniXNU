@@ -1,7 +1,7 @@
 # PD2227（vivo X90 Pro+）UniXNU 裸机双系统移植交接文档（HANDOFF）
 
 > **更新时间**：2026-12-21
-> **当前里程碑**：**M0/M1/M2/M3a 实机验收突破完成（1080×2400 XNU 27 零 Panic 跑至 `IOFindBSDRoot`、`IOMFB` 默认 1080×2400 表面创建成功、`IOHIDInterface` 匹配成功）；M3b（安全 `unixnu`-only UFS + Adreno 740 GPU w/ vivo `a740_zap.mbn` + `AGXAccelerator` + 触控时钟修复）已云端绿灯并完成 96 MiB AVB 打包校验，待实机验收！**
+> **当前里程碑**：**M0/M1/M2/M3a 实机验收突破完成；M3b（`ipados-27.0.1-24A446`：安全 `unixnu`-only UFS + Adreno 740 GPU w/ vivo `a740_zap.mbn` + `AGXAccelerator` + 触控时钟修复）与真 iPhone 17 Pro Max（`iPhone18,2` / `V54AP` / `ios-27.0.1-24A446`）双 Profile 均已云端绿灯并完成 96 MiB AVB 打包校验，待实机验收！**
 > **新会话第一动作**：阅读本文档即可无缝接手，无需重新摸索环境与硬件参数。
 
 ---
@@ -95,6 +95,15 @@
      - `GpuPowerProbe.cpp` 增加 `IOLog("Pd2227GPU[%u]: %s\n", ...)`，使 CX/SMMU/GMU/CmdDB/GX/ZAP/SQE/PM4 每一步均实时打印到屏幕。
   3. **PD2227 Synaptics TCM SPI6 触控时钟修复 (`board/package/Pd2227TouchProbe.cpp`)**：补齐 `GPLL0` (`0x52018`) 投票锁定、`M_AHB`/`S_AHB` 允许 `HW_CTL` (bit 1) 自动门控就绪、36-bit DMA 掩码 (`0xfffffff000ULL`) 与详细时钟故障寄存器打印。
 
+### 真 iPhone 17 Pro Max（`iPhone18,2` / `V54AP` / `ios-27.0.1-24A446`）双 Profile（**云端绿灯 & 96 MiB AVB 镜像打包就绪！**）
+- **机型选型依据**：`iPhone16,2`（15 Pro Max，`1,130 KiB`）与 `iPhone17,2`（16 Pro Max，`1,165 KiB`）的 `__DATA_CONST` 首段空隙装不下含 M3b GPU/存储的 `1,424 KiB` 原生段；**`iPhone18,2`（iPhone 17 Pro Max / A19 Pro `0x8150` / 12 GiB RAM，基址 `0xfffffe0007004000`）拥有 `1,589 KiB`（`0x18d668`）空隙**（比 `iPad17,3` 还多 `19 KiB`），零魔改直接通过 `fileset_layout` 并保留 `165 KiB` 给 M3c 无线/USB。
+- **云端构建绿灯**：GitHub Actions **Run `50814688143`**（提交 `b8def1f`，耗时 `18m18s`）全量通过，自动按 `UNIXNU_OS_PROFILE` / `kernelcache_sha256` 路由至 iPhone 17 Pro Max 专属 ABI（Display 379/379、HID 207/207、IOAccelerator 168/168 虚表槽位 0 误差），`XnuPrelink` 匹配 `17050/21793` 函数、`2785/3048` kext 目标、`LC_DYLD_CHAINED_FIXUPS imports=0`。
+  - 注：当前首版仅移植了 `124/156` 个函数锚点、未移植 `29` 个 `reviewed data` 全局符号，故 `unresolved closure references: 21; stubbed functions: 44`（对比 `iPad17,3` 为 `2 / 19`）；后续补齐该 29 项数据锚点与剩余 32 项函数锚点即可进一步消除未解析引用。
+- **真 iPhone 产物**（复建脚本 `scripts/build-ios27-bootimg.sh`，与 `ipados-27.0.1-24A446` 零冲突共存）：
+  - `artifacts/ios27-kernel/kernel.macho`（`93,929,472` B / `89.58 MiB`，`Mach-O 64-bit arm64e MH_FILESET`，SHA-256 `99394f4be348f87aade2e669880ea29748d3204359019d06b322250892b09394`）
+  - `artifacts/ios27-kernel/root-policies.bin`（`1,152` B，SHA-256 `e0787c6c86441714f090642594c97dee5b8bfb472278823bcde1cfa9a8a3b46b`）
+  - `artifacts/ios27-kernel/PD2227-UniXNU-iOS27-iPhone18_2-boot-avb.img`（精确 `100,663,296` B / 96 MiB，压缩原始镜像 `30,314,496` B / `28.91 MiB`，AVB `SHA256_RSA2048`，SHA-256 `75f482497b48c2d7a996945203a1e8aa9d4673e9b52d84612bc09684271f5918`）
+
 ---
 
 ## 4. 手机当前状态（新会话开始时请注意）
@@ -106,18 +115,16 @@
 
 ## 5. 下一会话直接执行的路线清单
 
-### Step 1（实机验收 M3b 镜像）
-- 经用户确认进入 Fastboot 后刷入 `artifacts/m3b-kernel/PD2227-UniXNU-M3b-XNU-boot-avb.img`，选 `Boot PD2227` 在 1080×2400 屏幕上一次性验收四路硬核输出：
+### Step 1（实机验收 M3b 与真 iPhone iOS 27 镜像）
+- 经用户确认进入 Fastboot 后刷入 `artifacts/m3b-kernel/PD2227-UniXNU-M3b-XNU-boot-avb.img` 或 `artifacts/ios27-kernel/PD2227-UniXNU-iOS27-iPhone18_2-boot-avb.img`，选 `Boot PD2227` 在 1080×2400 屏幕上一次性验收四路硬核输出：
   1. `Pd2227SourceStorage`：UFS 4.0 控制器 + `apps_smmu` SID `0x60` + LUN 0 GPT CRC 校验通过，安全跳过 Android `userdata` 等待 `"unixnu"` 分区；
   2. `Pd2227Touch`：`s2 geni_spi_read_info` + `TCM IDENTIFY` + `APP_INFO` + `TOUCH_CONFIG`（若识别成功，下一步打开 `touch=4` + `touch-hid=1` 实测触控上报）；
   3. `Pd2227GPU[4..7]`：Adreno 740 CX GDSC → GPU SMMU → GMU 冷启与 HFI ACK → GX 上电 → vivo `a740_zap.mbn` TZ 验签 → SQE/PM4 环路自检；
-  4. `IOMFB` + `IOUserClient2022` 补丁 + KeyStore + HID + 按键全绿。
+  4. `IOMFB` + `IOUserClient2022` 补丁 + KeyStore + HID + 按键全绿（真 iPhone 版还可在启动日志中观察 `AMFI: queried model name from device tree: iPhone18,2`）。
 
-### Step 2（M3c：无线/USB 与用户态图形栈准备）
-- 接入 `Ath12kWifi`（WCN7850 固件已定位在原厂 `modem_a.img ::/image/kiwi/`）、`QcaBluetooth`（`bluetooth_a.img ::/image/`）、`QcomDwc3`、`NativeMetal` userspace bundle 与 `ipados-27.0.1-24A446` 根文件系统构建。
+### Step 2（加固真 iPhone `ios-27.0.1-24A446` 符号锚点 + M3c 无线/USB）
+- 为 `os-profiles/ios-27.0.1-24A446/fileset-24A446-iphone18_2-symbols.json` 补齐剩余 32 个 `reviewed anchors` 与 29 个 `reviewed data` 符号，将 `unresolved closure references` 从 `21` 压低至 `≤2`（对齐 `iPad17,3`）。
+- 接入 `Ath12kWifi`（WCN7850 固件已定位在原厂 `modem_a.img ::/image/kiwi/`）、`QcaBluetooth`（`bluetooth_a.img ::/image/`）、`QcomDwc3`、`NativeMetal` userspace bundle 与真 iPhone `ios-27.0.1-24A446` 根文件系统构建。
 
-### Step 3（切真 iPhone iOS 27）
-- 在 `ipados-27.0.1-24A446` 跑通图形桌面与外设后，新建 `ios-27.0.1-24A446`（iPhone Profile）：替换 iPhone IPSW `KernelCache`/TrustCache、重定位 AMFI early-init 偏移、重跑 `XnuPrelink`、更新 ADT 机型标识。
-
-### Step 4（M4：无损双系统分区与切换）
-- 实机验收 Moecho R2 Recovery 解密 `/data` 并完整备份 → 用 `UniXNU/scripts/dual_sys/partition.py` 缩减 F2FS `userdata` 切出 `"unixnu"` 分区 → 刷入 iOS/iPadOS 27 根镜像建立 Android Evolution X 17 ↔ iOS 27 无损双系统。
+### Step 3（M4：无损双系统分区与切换）
+- 实机验收 Moecho R2 Recovery 解密 `/data` 并完整备份 → 用 `UniXNU/scripts/dual_sys/partition.py` 缩减 F2FS `userdata` 切出 `"unixnu"` 分区 → 刷入真 iPhone iOS 27 根镜像建立 Android Evolution X 17 ↔ iOS 27 无损双系统。
